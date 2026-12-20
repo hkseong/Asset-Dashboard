@@ -533,7 +533,8 @@
   .seg button { position: relative; z-index: 1; background: transparent !important; box-shadow: none !important; border-radius: var(--r-btn);
     transition: color .25s var(--ease-out), transform .2s var(--ease-out); }
   .seg button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
-  .seg button:active { transform: scale(.94); }
+  html { -webkit-tap-highlight-color: transparent; } /* 탭할 때 회색으로 깜빡이는 기본 효과 끔 */
+  .seg button:active { transform: none; } /* 버튼 묶음은 유리 박스가 반응을 보여 주므로 눌림 효과 없음 */
   .seg .thumb {
     position: absolute; z-index: 0; top: 3px; left: 0; height: calc(100% - 6px); width: 0; border-radius: var(--r-btn);
     background: var(--thumb); pointer-events: none; opacity: 0; transition: opacity .2s; transform-origin: center;
@@ -997,7 +998,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.21 01:22'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.21 01:32'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -1463,7 +1464,8 @@ function seg(el, items, current, onPick) {
     el.querySelectorAll(':scope > button').forEach(x => x.setAttribute('aria-pressed', x === b)); // 선택 표시 즉시 갱신
     placeThumb(el, true);
     const k = b.dataset.k;
-    setTimeout(() => onPick(k), calm() ? 0 : 170); // 유리 박스가 거의 도착한 뒤에 화면을 다시 그려서 움직임이 끊기지 않게
+    clearTimeout(el._pickT); // 빠르게 연달아 누르면 마지막 것만 반영 (앞의 것이 늦게 적용돼 박스가 되돌아가는 일 방지)
+    el._pickT = setTimeout(() => onPick(k), calm() ? 0 : 170); // 유리 박스가 거의 도착한 뒤에 화면을 다시 그려서 움직임이 끊기지 않게
   });
 }
 
@@ -1652,6 +1654,8 @@ function bindTabBar(nav) {
     const th = t(), e = eng(nav);
     e.press = false; e.tL = 0; nav.classList.remove('press');
     if (th && th._to && (!ev || ev.type !== 'pointerup')) { e.drag = false; e.tx = th._to.x; e.tw = th._to.w; kick(nav); st = null; return; } // 스크롤 등으로 취소되면 원래 자리로
+    const nr = nav.getBoundingClientRect(), onBar = ev && ev.clientY >= nr.top - 12 && ev.clientY <= nr.bottom + 12;
+    if (!st.moved && !onBar && th && th._to) { e.tx = th._to.x; e.tw = th._to.w; kick(nav); st = null; return; } // 막대 밖에서 손을 떼면 고르지 않고 제자리로
     if (!st.moved && th && ev && ev.type === 'pointerup') { // 탭: 손가락 아래 버튼을 직접 고름 (브라우저 click이 엇나가 씹히는 일 방지)
       const hit = [...nav.querySelectorAll(':scope > button')].find(b => { const r = b.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX <= r.right; });
       if (hit) { nav._skipUntil = performance.now() + 600; if (hit.getAttribute('aria-pressed') !== 'true') hit.click(); }
@@ -1667,7 +1671,10 @@ function bindTabBar(nav) {
     }
     kick(nav); st = null;
   };
-  nav.addEventListener('pointerup', end); nav.addEventListener('pointercancel', end);
+  // 막대 밖에서 손을 떼도 놓침 없이 끝냄 (렌즈가 떠 있는 채로 멈추는 일 방지)
+  addEventListener('pointerup', ev => { if (st && ev.pointerId === st.id) end(ev); });
+  addEventListener('pointercancel', ev => { if (st && ev.pointerId === st.id) end(ev); });
+  addEventListener('blur', () => { if (st) end(null); });
   nav.addEventListener('click', ev => { if (ev.isTrusted && performance.now() < (nav._skipUntil || 0)) { ev.stopPropagation(); ev.preventDefault(); } }, true);
 }
 // 크기가 바뀌거나(화면 회전·글꼴 도착) 숨었다 나타나면 손잡이 위치 다시 맞춤
@@ -2956,6 +2963,25 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 
 // ───────── 종목 차트 '오늘': 그 종목의 최근 장 5분봉, 전일 종가 기준선 위 빨강·아래 파랑 ─────────
 let tkTodayChart = null, tkTodaySeries = null;
+
+// 폰이 라이트↔다크로 바뀌면(저녁 자동 전환 등) 차트·도넛·월간 막대 색도 바로 따라 바꿈 (안 그러면 앱을 다시 열 때까지 예전 색)
+function applyTheme() {
+  if (!S || !totalChart) return;
+  const lay = { layout: { textColor: css('--sub') }, grid: { horzLines: { color: css('--line') } } };
+  [totalChart, tickerChart, todayChart, tkTodayChart].forEach(c => c && c.applyOptions(lay));
+  const cnd = { upColor: css('--up'), downColor: css('--down'), wickUpColor: css('--up'), wickDownColor: css('--down') };
+  sPnl.applyOptions(cnd); candle.applyOptions(cnd);
+  sCost.applyOptions({ color: css('--sub') }); sVal.applyOptions({ color: css('--total') });
+  closeLine.applyOptions({ color: css('--total') }); avgSeries.applyOptions({ color: css('--avg') });
+  const a = (c, o) => c + Math.round(o * 255).toString(16).padStart(2, '0');
+  const base = { topLineColor: css('--up'), topFillColor1: a(css('--up'), .22), topFillColor2: a(css('--up'), .02),
+    bottomLineColor: css('--down'), bottomFillColor1: a(css('--down'), .02), bottomFillColor2: a(css('--down'), .22) };
+  [todaySeries, tkTodaySeries].forEach(x => x && x.applyOptions(base));
+  if (S._tkPrevLine) S._tkPrevLine.applyOptions({ color: css('--sub') });
+  renderMonthly._key = null;
+  renderAll(); renderPage();
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => requestAnimationFrame(applyTheme));
 const dateIn = (ts, tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ts * 1000));
 function renderTickerToday(code, ccy) {
   if (!tkTodayChart) {
