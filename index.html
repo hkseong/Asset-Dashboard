@@ -385,7 +385,7 @@
      + 크롬 계열에선 SVG 굴절 필터로 가장자리 뒤 배경이 휘어 보임 (사파리는 아직 미지원이라 테두리 빛만)
      모서리는 바깥 − 안쪽 여백 = 안쪽 반경 (동심원) */
   :root {
-    --r-card: 24px; --r-ctl: 14px; --r-btn: 11px;
+    --pad: 18px; --r-card: 28px; --r-inner: calc(var(--r-card) - var(--pad)); --r-ctl: 999px; --r-btn: 999px; --r-field: 12px;
     --card: rgba(255,255,255,.5); --card-edge: rgba(255,255,255,.85);
     --glass: rgba(255,255,255,.03); --glass-strong: rgba(255,255,255,.42);
     --rim-hi: rgba(255,255,255,.95); --rim-lo: rgba(255,255,255,.45); --rim-glow: rgba(255,255,255,.55);
@@ -606,6 +606,36 @@
     .seg .thumb, .seg button, .donut circle.seg { transition: none !important; }
     .seg .thumb.squish, .mchart rect.bar, .flash, .swapin, dialog[open], .infotip { animation: none !important; }
   }
+
+
+  /* ───────── 곡률 (Apple HIG: 조작 요소는 캡슐, 안쪽 상자는 '바깥 반경 − 여백'으로 동심원) ───────── */
+  section { padding: var(--pad); }
+  .topbar { border-radius: 999px; }
+  .lockbtn, .topbar #fab { border-radius: 50%; }
+  select.tfsel, .msort, #dlgClose, .primary, .chips button, .legend .tg, .more { border-radius: 999px; }
+  .cash div, .mcards div, .mgrp, .newtk, .xwarn { border-radius: var(--r-inner); }
+  thead th:first-child { border-radius: var(--r-inner) 0 0 var(--r-inner); } thead th:last-child { border-radius: 0 var(--r-inner) var(--r-inner) 0; }
+  tr.grp td:first-child { border-radius: var(--r-inner) 0 0 var(--r-inner); } tr.grp td:last-child { border-radius: 0 var(--r-inner) var(--r-inner) 0; }
+  dialog { border-radius: 34px; }
+  @media (max-width: 560px) { dialog { border-radius: 34px 34px 0 0; } }
+  .sheet input, .sheet select, .sheet textarea, input[type="text"], input[type="number"], input[type="date"], input[type="time"], textarea { border-radius: var(--r-field); }
+  .infotip { border-radius: 18px; } .tip { border-radius: 12px; }
+  .brandicon { border-radius: 22.5%; }
+
+  /* ───────── 아래 탭 바: 누르면 부풀고, 선택 렌즈가 떠올라 통통 튀며 옮겨감 ───────── */
+  .pagenav { transition: scale .5s cubic-bezier(.3,1.7,.45,1); }
+  .pagenav.press { scale: 1.045; transition-duration: .25s; }
+  .pagenav .thumb { transition: scale .45s cubic-bezier(.3,1.8,.45,1), background-color .25s, box-shadow .25s, opacity .2s; }
+  /* 떠오른 렌즈: 아이콘 위로 올라오는 맑은 유리. 가운데는 투명, 테두리만 빛나고 아래쪽 안쪽이 굴절된 듯 밝음 */
+  .pagenav .thumb.lift, .pagenav .thumb.moving { z-index: 2; background: rgba(255,255,255,.06) !important;
+    -webkit-backdrop-filter: saturate(170%) brightness(1.08) contrast(1.05); backdrop-filter: saturate(170%) brightness(1.08) contrast(1.05);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.75), inset 1.5px 1.5px 1px -1px rgba(255,255,255,.9), inset 0 -7px 10px -6px rgba(255,255,255,.55),
+      inset 0 6px 8px -8px rgba(20,30,60,.25), 0 8px 18px rgba(20,30,60,.14); }
+  .pagenav .thumb.lift { scale: 1.14 1.1; }
+  @media (prefers-color-scheme: dark) { .pagenav .thumb.lift, .pagenav .thumb.moving { background: rgba(255,255,255,.04) !important;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), inset 0 -7px 10px -6px rgba(255,255,255,.18), 0 8px 18px rgba(0,0,0,.4); } }
+  .pagenav { touch-action: none; user-select: none; -webkit-user-select: none; }
+  @media (prefers-reduced-motion: reduce) { .pagenav, .pagenav .thumb { transition: none !important; } .pagenav.press, .pagenav .thumb.lift { scale: none; } }
 
   /* ───────── 로딩 실루엣 ─────────
      곧 나올 화면과 같은 배치의 뼈대. 앱 아이콘이 두근두근, 빛이 스치고, 차트 선이 그려지다가 데이터가 오면 카드가 차례로 떠오름 */
@@ -935,7 +965,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.21 00:24'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.21 00:28'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -1393,7 +1423,9 @@ function placeThumb(el, anim) {
   const from = t._to; t._to = to;
   Object.assign(t.style, { width: to.w + 'px', height: to.h + 'px', top: to.y + 'px', transform: `translateX(${to.x}px)` });
   t.classList.add('on');
-  if (!anim || !from || from.x === to.x || calm()) return;
+  if (!anim || !from || calm()) return;
+  if (el.classList.contains('pagenav')) { springThumb(t, el, t._drag || from, to); t._drag = null; return; }
+  if (from.x === to.x) return;
   // 물방울처럼: 가는 방향으로 조금만 늘어났다가, 도착점에서 아주 살짝 지나쳤다 돌아옴 (틀 밖으로는 안 나감)
   const bs = el.querySelectorAll(':scope > button'), lo = bs[0].offsetLeft, hi = bs[bs.length - 1].offsetLeft + bs[bs.length - 1].offsetWidth - to.w;
   const dir = to.x > from.x ? 1 : -1, dist = Math.abs(to.x - from.x);
@@ -1408,9 +1440,66 @@ function placeThumb(el, anim) {
     { transform: `translateX(${to.x}px)`, width: to.w + 'px' },
   ], { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)' });
 }
+// 아래 탭 바 렌즈: 실제 스프링 계산으로 통통 튀며 이동. 빨리 움직일수록 가는 방향으로 늘어나고(젤리), 끝에 부딪히면 찌그러졌다 펴짐
+function springThumb(t, el, from, to) {
+  const bs = el.querySelectorAll(':scope > button'), lo = bs[0].offsetLeft, hi = bs[bs.length - 1].offsetLeft + bs[bs.length - 1].offsetWidth - to.w;
+  const k = 260, c = 17, dt = 1 / 120; // 단단함·감쇠 (감쇠비 ≈ 0.53 → 한두 번 출렁)
+  let x = from.x, v = 0, w = from.w, vw = 0; const frames = [];
+  for (let i = 0; i < 120 * 1.2; i++) {
+    const a = -k * (x - to.x) - c * v; v += a * dt; x += v * dt;
+    const aw = -k * (w - to.w) - c * vw; vw += aw * dt; w += aw * 0 + vw * dt;
+    if (i % 2) continue; // 60fps로 기록
+    let px = x, sx = 1 + Math.min(Math.abs(v) / 2600, .22), sy = 1 / Math.sqrt(sx);
+    if (px > hi) { const ex = px - hi; px = hi; sx = Math.max(.82, 1 - ex / 90); sy = 1 + (1 - sx) * .6; }
+    if (px < lo) { const ex = lo - px; px = lo; sx = Math.max(.82, 1 - ex / 90); sy = 1 + (1 - sx) * .6; }
+    frames.push({ transform: `translateX(${px.toFixed(2)}px) scale(${sx.toFixed(3)},${sy.toFixed(3)})`, width: w.toFixed(2) + 'px' });
+    if (Math.abs(x - to.x) < .3 && Math.abs(v) < 4 && i > 30) break;
+  }
+  frames.push({ transform: `translateX(${to.x}px)`, width: to.w + 'px' });
+  t.getAnimations().forEach(a => a.cancel());
+  t.classList.add('moving'); // 움직이는 동안은 맑은 유리 렌즈로 떠올라 아래 아이콘이 비쳐 보임
+  const an = t.animate(frames, { duration: frames.length * 1000 / 60, easing: 'linear' });
+  an.finished.then(() => t.classList.remove('moving'), () => {});
+}
+// 누르면 바가 살짝 부풀고 렌즈가 떠오름. 손가락으로 끌면 렌즈가 따라오고, 놓으면 가까운 버튼에 안착
+function bindTabBar(nav) {
+  let st = null;
+  const t = () => nav.querySelector(':scope > .thumb');
+  nav.addEventListener('pointerdown', e => {
+    if (calm()) return;
+    const th = t(); if (!th || !th._to) return;
+    st = { x0: e.clientX, id: e.pointerId, moved: false, base: th._to.x };
+    nav.classList.add('press'); th.classList.add('lift');
+  });
+  nav.addEventListener('pointermove', e => {
+    if (!st || e.pointerId !== st.id) return;
+    const th = t(), dx = e.clientX - st.x0;
+    if (!st.moved && Math.abs(dx) < 6) return;
+    if (!st.moved) { st.moved = true; try { nav.setPointerCapture(e.pointerId); } catch (_) {} }
+    const bs = nav.querySelectorAll(':scope > button'), lo = bs[0].offsetLeft, hi = bs[bs.length - 1].offsetLeft + bs[bs.length - 1].offsetWidth - th._to.w;
+    let x = st.base + dx; if (x < lo) x = lo - Math.sqrt(lo - x) * 2; if (x > hi) x = hi + Math.sqrt(x - hi) * 2; // 끝에선 고무줄처럼 저항
+    th.getAnimations().forEach(a => a.cancel());
+    th.style.transform = `translateX(${x}px)`; st.x = x;
+  });
+  const end = e => {
+    if (!st) return;
+    const th = t(); nav.classList.remove('press'); th && th.classList.remove('lift');
+    if (st.moved && th) {
+      const mid = st.x + th._to.w / 2, bs = [...nav.querySelectorAll(':scope > button')];
+      const pick = bs.reduce((a, b) => Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) ? b : a);
+      th._drag = { x: st.x, w: th._to.w };
+      nav._skipClick = true; setTimeout(() => nav._skipClick = false, 0);
+      if (pick.getAttribute('aria-pressed') === 'true') placeThumb(nav, true); else pick.click();
+    }
+    st = null;
+  };
+  nav.addEventListener('pointerup', end); nav.addEventListener('pointercancel', end);
+  nav.addEventListener('click', e => { if (nav._skipClick && e.isTrusted) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
 // 크기가 바뀌거나(화면 회전·글꼴 도착) 숨었다 나타나면 손잡이 위치 다시 맞춤
 const thumbRO = new ResizeObserver(es => es.forEach(e => placeThumb(e.target, false)));
 document.querySelectorAll('div.seg, nav.seg').forEach(el => thumbRO.observe(el));
+bindTabBar($('pageSeg'));
 document.fonts && document.fonts.ready.then(() => document.querySelectorAll('div.seg, nav.seg').forEach(el => placeThumb(el, false)));
 // 유리 가장자리 굴절 (크롬 계열만: 사파리는 backdrop-filter 안의 SVG 필터를 아직 지원 안 함)
 // 요소 크기에 맞춘 '변위 지도'를 만들어, 가장자리로 갈수록 뒤 배경을 안쪽에서 끌어와 렌즈처럼 휘게 함
