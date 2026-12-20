@@ -630,22 +630,24 @@
   .seg { transition: scale .5s cubic-bezier(.3,1.7,.45,1); user-select: none; -webkit-user-select: none; }
   div.seg { touch-action: pan-y; } .pagenav { touch-action: none; }
   .seg.press { scale: 1.025; transition-duration: .25s; } .pagenav.press { scale: 1.045; }
-  .seg .thumb { transition: scale .45s cubic-bezier(.3,1.8,.45,1), background-color .25s, box-shadow .25s, opacity .2s; }
-  .seg .thumb.lift { scale: 1.1 1.16; } .pagenav .thumb.lift { scale: 1.14 1.1; }
+  .seg .thumb { transition: background-color .2s, box-shadow .2s, opacity .2s; }
+  /* 떠 있는 동안 바깥 글자는 보통 굵기, 렌즈 안 글자는 모두 굵게 (렌즈 안에 반만 들어오면 그 반만 굵게) */
+  .seg.active > button { font-weight: 400 !important; color: var(--sub) !important; }
+  .lensc button { font-weight: 600 !important; color: var(--ink) !important; }
   /* 렌즈 안 글자 사본: 평소엔 숨김, 떠오르거나 움직일 때만 */
   .lensw { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; display: none; }
   .lensc { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
   .lensc button { pointer-events: none; transition: none !important; }
-  .seg .thumb.lift .lensw, .seg .thumb.moving .lensw { display: block; }
+  .seg .thumb.moving .lensw { display: block; }
   /* 떠오른 렌즈: 글자 위로 올라오는 맑은 유리. 가운데는 투명, 테두리만 빛나고 아래쪽 안쪽이 굴절된 듯 밝음 */
   /* 렌즈 아래 원래 글자는 흐림+바탕으로 지우고, 렌즈 안 사본만 또렷하게 → 글자가 겹쳐 번지지 않음 */
-  .seg .thumb.lift, .seg .thumb.moving { z-index: 2; background: color-mix(in srgb, var(--panel) 72%, transparent) !important;
+  .seg .thumb.moving { z-index: 2; background: color-mix(in srgb, var(--panel) 72%, transparent) !important;
     -webkit-backdrop-filter: blur(8px) saturate(160%); backdrop-filter: blur(8px) saturate(160%);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.8), inset 1.5px 1.5px 1px -1px rgba(255,255,255,.95), inset 0 -7px 10px -6px rgba(255,255,255,.55),
       inset 0 6px 8px -8px rgba(20,30,60,.25), 0 6px 16px rgba(20,30,60,.14) !important; }
-  @media (prefers-color-scheme: dark) { .seg .thumb.lift, .seg .thumb.moving { background: color-mix(in srgb, var(--panel) 72%, transparent) !important;
+  @media (prefers-color-scheme: dark) { .seg .thumb.moving { background: color-mix(in srgb, var(--panel) 72%, transparent) !important;
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), inset 0 -7px 10px -6px rgba(255,255,255,.18), 0 6px 16px rgba(0,0,0,.4) !important; } }
-  @media (prefers-reduced-motion: reduce) { .seg, .seg .thumb { transition: none !important; } .seg.press, .seg .thumb.lift { scale: none; } }
+  @media (prefers-reduced-motion: reduce) { .seg, .seg .thumb { transition: none !important; } .seg.press { scale: none; } }
 
   /* ───────── 로딩 실루엣 ─────────
      곧 나올 화면과 같은 배치의 뼈대. 앱 아이콘이 두근두근, 빛이 스치고, 차트 선이 그려지다가 데이터가 오면 카드가 차례로 떠오름 */
@@ -975,7 +977,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.21 00:35'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.21 00:47'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -1432,22 +1434,74 @@ function placeThumb(el, anim) {
   if (!b || !b.offsetWidth) { t.classList.remove('on'); t._to = null; return; }
   const to = { x: b.offsetLeft, w: b.offsetWidth, y: b.offsetTop, h: b.offsetHeight };
   refreshLens(el, t, to);
+  const bs = el.querySelectorAll(':scope > button');
+  t._lo = bs[0].offsetLeft; t._hiR = bs[bs.length - 1].offsetLeft + bs[bs.length - 1].offsetWidth;
   const same = t._to && t._to.x === to.x && t._to.w === to.w && t._to.y === to.y && t._to.h === to.h;
-  if (same && !anim) return; // 다시 그려도 같은 자리면 건드리지 않음 (움직이는 중인 손잡이를 끊지 않게)
-  const from = t._to; t._to = to;
-  Object.assign(t.style, { width: to.w + 'px', height: to.h + 'px', top: to.y + 'px', transform: `translateX(${to.x}px)` });
-  lensAt(t, to.x, to.w, 1, 1);
+  const first = !t._to; t._to = to;
+  Object.assign(t.style, { height: to.h + 'px', top: to.y + 'px' });
   t.classList.add('on');
-  if (!anim || !from || calm()) return;
-  const f = t._drag || from; t._drag = null;
-  if (f.x === to.x && f.w === to.w) return;
-  springThumb(t, el, f, to);
+  const e = eng(el);
+  e.tx = to.x; e.tw = to.w;
+  if (first || !anim || calm()) {
+    if (!e.run || first || calm()) { e.x = to.x; e.w = to.w; e.vx = e.vw = 0; render(el, t, e); }
+    else kick(el); // 움직이는 중에 크기만 바뀐 경우: 새 목표로 계속
+    return;
+  }
+  if (same && !e.run && !e.press) return;
+  setActive(el, true); kick(el);
+}
+
+// ───────── 유리 렌즈 엔진 ─────────
+// 위치·너비·떠오름을 각각 스프링으로 매 프레임 계산 → 렌즈와 그 안에 비치는 글자가 어떤 순간에도 정확히 맞물림
+const ENG = new WeakMap();
+const eng = el => { let e = ENG.get(el); if (!e) ENG.set(el, e = { x: 0, vx: 0, w: 0, vw: 0, L: 0, vL: 0, tx: 0, tw: 0, tL: 0, run: false, drag: false, press: false }); return e; };
+function setActive(el, on) {
+  el.classList.toggle('active', on); // 떠 있는 동안: 바깥 글자는 보통 굵기, 렌즈 안에 든 글자만 굵게
+  const t = el.querySelector(':scope > .thumb'); t && t.classList.toggle('moving', on);
+}
+function render(el, t, e) {
+  const big = el.classList.contains('pagenav');
+  const lo = t._lo || 0, hi = (t._hiR || 0) - e.w;
+  const st = 1 + Math.min(Math.abs(e.vx) / (big ? 2600 : 3400), big ? .22 : .16); // 빠를수록 가는 방향으로 늘어남
+  let px = e.x, sq = 1;
+  if (px > hi) { sq = Math.max(.84, 1 - (px - hi) / 90); px = hi; } // 끝에 부딪히면 찌그러짐
+  if (px < lo) { sq = Math.max(.84, 1 - (lo - px) / 90); px = lo; }
+  const L = Math.max(0, e.L);
+  const sx = (1 + (big ? .14 : .1) * L) * st * sq, sy = (1 + (big ? .1 : .16) * L) / Math.sqrt(st) * (1 + (1 - sq) * .6);
+  t.style.width = e.w + 'px';
+  t.style.transform = `translateX(${px}px) scale(${sx},${sy})`;
+  const c = t.querySelector('.lensc'); if (c) c.style.transform = lensXf(t, px, e.w, sx, sy);
+}
+function kick(el) {
+  const e = eng(el); if (e.run) return; e.run = true;
+  let last = performance.now();
+  const step = now => {
+    const t = el.querySelector(':scope > .thumb');
+    if (!t || !t._to) { e.run = false; return; }
+    const big = el.classList.contains('pagenav'), dt = Math.min(.034, (now - last) / 1000); last = now;
+    const k = e.drag ? 700 : big ? 260 : 300, c = e.drag ? 48 : big ? 17 : 20; // 끄는 중엔 손가락을 바짝 따라옴, 놓으면 통통
+    const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      e.vx += (-k * (e.x - e.tx) - c * e.vx) * h; e.x += e.vx * h;
+      e.vw += (-k * (e.w - e.tw) - c * e.vw) * h; e.w += e.vw * h;
+      e.vL += (-420 * (e.L - e.tL) - 24 * e.vL) * h; e.L += e.vL * h;
+    }
+    render(el, t, e);
+    const done = Math.abs(e.x - e.tx) < .2 && Math.abs(e.vx) < 3 && Math.abs(e.w - e.tw) < .2 && Math.abs(e.vw) < 3 && Math.abs(e.L - e.tL) < .004 && Math.abs(e.vL) < .03;
+    if (done && !e.drag) {
+      e.x = e.tx; e.w = e.tw; e.L = e.tL; e.vx = e.vw = e.vL = 0; render(el, t, e); e.run = false;
+      if (!e.press && e.tL === 0) setActive(el, false);
+      return;
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 // ───────── 유리 렌즈 (움직이는 선택 박스) ─────────
 // 렌즈 안에 아래 글자들의 사본을 두고 살짝 확대. 사본에 SVG 변위 필터를 걸어 렌즈 가장자리를 지나는 글자가 휘어 보이게 함
 // (사파리는 '뒤 배경'을 휘게 하는 건 못 하지만, 요소 자체에 거는 SVG 필터는 지원 → 아이폰에서도 굴절이 보임)
-const LENS_MAG = 1.1;
+
 const EDGE = new Set();
 function edgeFilter(w, h) {
   w = Math.round(w); h = Math.round(h);
@@ -1475,74 +1529,46 @@ function refreshLens(el, t, to) {
   t._y = to.y;
 }
 // 렌즈가 x에 있고 (sx, sy)로 늘어나 있을 때, 사본이 원래 글자 자리에서 렌즈 중심 기준으로 LENS_MAG배 확대돼 보이도록 역변환
-function lensXf(t, px, w, sx, sy, m = LENS_MAG) {
+function lensXf(t, px, w, sx, sy, m = 1) {
   const h = t._to ? t._to.h : 0, T = t._y || 0, cx = w / 2, cy = h / 2;
   const a = cx - m * (px + cx) / sx, ay = cy - m * (T + cy) / sy;
   return `translate(${a.toFixed(2)}px,${ay.toFixed(2)}px) scale(${(m / sx).toFixed(4)},${(m / sy).toFixed(4)})`;
-}
-function lensAt(t, px, w, sx, sy) { const c = t.querySelector('.lensc'); if (c) { c.getAnimations().forEach(a => a.cancel()); c.style.transform = lensXf(t, px, w, sx, sy); } }
-// 아래 탭 바 렌즈: 실제 스프링 계산으로 통통 튀며 이동. 빨리 움직일수록 가는 방향으로 늘어나고(젤리), 끝에 부딪히면 찌그러졌다 펴짐
-function springThumb(t, el, from, to) {
-  const bs = el.querySelectorAll(':scope > button'), lo = bs[0].offsetLeft, hi = bs[bs.length - 1].offsetLeft + bs[bs.length - 1].offsetWidth - to.w;
-  const big = el.classList.contains('pagenav');
-  const k = big ? 260 : 300, c = big ? 17 : 20, dt = 1 / 120, vs = big ? 2600 : 3400, smax = big ? .22 : .16; // 단단함·감쇠 (감쇠비 ≈ 0.53~0.58 → 한두 번 출렁)
-  let x = from.x, v = 0, w = from.w, vw = 0; const fr = [], fl = [];
-  for (let i = 0; i < 120 * 1.4; i++) {
-    const a = -k * (x - to.x) - c * v; v += a * dt; x += v * dt;
-    const aw = -k * (w - to.w) - c * vw; vw += aw * dt; w += vw * dt;
-    if (i % 2) continue; // 60fps로 기록
-    let px = x, sx = 1 + Math.min(Math.abs(v) / vs, smax), sy = 1 / Math.sqrt(sx);
-    if (px > hi) { const ex = px - hi; px = hi; sx = Math.max(.84, 1 - ex / 90); sy = 1 + (1 - sx) * .6; }
-    if (px < lo) { const ex = lo - px; px = lo; sx = Math.max(.84, 1 - ex / 90); sy = 1 + (1 - sx) * .6; }
-    fr.push({ transform: `translateX(${px.toFixed(2)}px) scale(${sx.toFixed(3)},${sy.toFixed(3)})`, width: w.toFixed(2) + 'px' });
-    fl.push([px, w, sx, sy]);
-    if (Math.abs(x - to.x) < .3 && Math.abs(v) < 4 && i > 30) break;
-  }
-  fr.push({ transform: `translateX(${to.x}px)`, width: to.w + 'px' }); fl.push([to.x, to.w, 1, 1]);
-  // 확대는 끝나기 직전에 1배로 돌아옴 → 렌즈가 사라질 때 글자 크기가 튀지 않음
-  const N = fl.length, k0 = Math.floor(N * .65);
-  fl.forEach((q, i) => { const m = i <= k0 ? LENS_MAG : 1 + (LENS_MAG - 1) * (1 - (i - k0) / (N - 1 - k0 || 1)); fl[i] = { transform: lensXf(t, ...q, m) }; });
-  const dur = fr.length * 1000 / 60, c2 = t.querySelector('.lensc');
-  t.getAnimations().forEach(a => a.cancel()); c2 && c2.getAnimations().forEach(a => a.cancel());
-  t.classList.add('moving'); // 움직이는 동안은 맑은 유리 렌즈로 떠올라 아래 글자가 비치고 가장자리에서 휘어 보임
-  const an = t.animate(fr, { duration: dur, easing: 'linear' });
-  c2 && c2.animate(fl, { duration: dur, easing: 'linear' });
-  an.finished.then(() => t.classList.remove('moving'), () => {});
 }
 // 누르면 바가 살짝 부풀고 렌즈가 떠오름. 손가락으로 끌면 렌즈가 따라오고, 놓으면 가까운 버튼에 안착
 function bindTabBar(nav) {
   let st = null;
   const t = () => nav.querySelector(':scope > .thumb');
-  nav.addEventListener('pointerdown', e => {
-    if (calm()) return;
-    const th = t(); if (!th || !th._to) return;
-    st = { x0: e.clientX, id: e.pointerId, moved: false, base: th._to.x };
-    nav.classList.add('press'); th.classList.add('lift');
+  nav.addEventListener('pointerdown', ev => {
+    const th = t(); if (!th || !th._to || calm()) return;
+    const e = eng(nav);
+    st = { x0: ev.clientX, id: ev.pointerId, moved: false, base: e.x };
+    e.press = true; e.tL = 1; nav.classList.add('press'); setActive(nav, true); kick(nav); // 꾹 누르면 렌즈가 떠오름
   });
-  nav.addEventListener('pointermove', e => {
-    if (!st || e.pointerId !== st.id) return;
-    const th = t(), dx = e.clientX - st.x0;
+  nav.addEventListener('pointermove', ev => {
+    if (!st || ev.pointerId !== st.id) return;
+    const dx = ev.clientX - st.x0;
     if (!st.moved && Math.abs(dx) < 6) return;
-    if (!st.moved) { st.moved = true; try { nav.setPointerCapture(e.pointerId); } catch (_) {} }
-    const bs = nav.querySelectorAll(':scope > button'), lo = bs[0].offsetLeft, hi = bs[bs.length - 1].offsetLeft + bs[bs.length - 1].offsetWidth - th._to.w;
-    let x = st.base + dx; if (x < lo) x = lo - Math.sqrt(lo - x) * 2; if (x > hi) x = hi + Math.sqrt(x - hi) * 2; // 끝에선 고무줄처럼 저항
-    th.getAnimations().forEach(a => a.cancel());
-    th.style.transform = `translateX(${x}px)`; lensAt(th, x, th._to.w, 1, 1); st.x = x;
+    const th = t(), e = eng(nav);
+    if (!st.moved) { st.moved = true; e.drag = true; try { nav.setPointerCapture(ev.pointerId); } catch (_) {} }
+    const lo = th._lo, hi = th._hiR - e.w;
+    let x = st.base + dx; if (x < lo) x = lo - Math.sqrt(lo - x) * 2.2; if (x > hi) x = hi + Math.sqrt(x - hi) * 2.2; // 끝에선 고무줄처럼 버팀
+    e.tx = x; kick(nav);
   });
-  const end = e => {
+  const end = () => {
     if (!st) return;
-    const th = t(); nav.classList.remove('press'); th && th.classList.remove('lift');
+    const th = t(), e = eng(nav);
+    e.press = false; e.tL = 0; nav.classList.remove('press');
     if (st.moved && th) {
-      const mid = st.x + th._to.w / 2, bs = [...nav.querySelectorAll(':scope > button')];
+      e.drag = false;
+      const mid = e.x + e.w / 2, bs = [...nav.querySelectorAll(':scope > button')];
       const pick = bs.reduce((a, b) => Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) ? b : a);
-      th._drag = { x: st.x, w: th._to.w };
       nav._skipClick = true; setTimeout(() => nav._skipClick = false, 0);
-      if (pick.getAttribute('aria-pressed') === 'true') placeThumb(nav, true); else pick.click();
+      if (pick.getAttribute('aria-pressed') === 'true') { e.tx = th._to.x; e.tw = th._to.w; } else pick.click(); // 손을 뗄 때 비로소 전환
     }
-    st = null;
+    kick(nav); st = null;
   };
   nav.addEventListener('pointerup', end); nav.addEventListener('pointercancel', end);
-  nav.addEventListener('click', e => { if (nav._skipClick && e.isTrusted) { e.stopPropagation(); e.preventDefault(); } }, true);
+  nav.addEventListener('click', ev => { if (nav._skipClick && ev.isTrusted) { ev.stopPropagation(); ev.preventDefault(); } }, true);
 }
 // 크기가 바뀌거나(화면 회전·글꼴 도착) 숨었다 나타나면 손잡이 위치 다시 맞춤
 const thumbRO = new ResizeObserver(es => es.forEach(e => placeThumb(e.target, false)));
