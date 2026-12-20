@@ -484,7 +484,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.11.20 21:05'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.20 22:31'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -554,7 +554,8 @@ function compute(raw) {
   const cal = [...new Set(raw.prices.map(r => String(r[0]).slice(0, 10)))].filter(d => d >= start).sort();
 
   const pos = {}, cash = {}, marks = {}, last = {}, snaps = {}, flow = {}, income = {}, prin = {};
-  let lastFx = 0;
+  // 첫 거래일에 환율 봉이 없어도 0이 되지 않게, 그 직전 환율로 시작
+  let lastFx = (() => { const m = px[FX] || {}; const d = Object.keys(m).filter(k => k <= start).sort().pop(); return d ? m[d][3] : 0; })();
   const fxOn = d => { const f = px[FX]?.[d]; if (f) lastFx = f[3]; return lastFx; };
   const C = acct => cash[acct] ??= { KRW: 0, USD: 0 };
 
@@ -576,7 +577,7 @@ function compute(raw) {
       const p = pos[k] ??= { acct: x.acct, code: x.code, ccy: x.ccy, q: 0, costN: 0, costK: 0, realized: 0, sellK: 0, soldCost: 0, first: null, lastSell: null };
       const fxT = x.ccy === 'USD' ? (x.fx > 1 ? x.fx : lastFx || 1) : 1;
       const m = ((marks[k] ??= {})[x.d] ??= { b: 0, s: 0 });
-      const fl = (flow[x.acct] ??= { buy: 0, sell: 0 });
+      const fl = (flow[x.acct] ??= { buy: 0, sell: 0, soldCost: 0 });
       if (x.t === '매수') {
         p.q += x.q; p.costN += x.a; p.costK += x.a * fxT; m.b += x.q; fl.buy += x.a * fxT; p.first ??= x.d;
         cashAdd(x, x.ccy, -(x.a + x.fee));
@@ -587,7 +588,7 @@ function compute(raw) {
         p.sellK += (x.a - x.fee - x.tax) * fxT; p.soldCost += outK; p.lastSell = x.d;
         p.costN -= outN; p.costK -= outK; p.q -= x.q;
         if (p.q < 1e-7) { p.q = 0; p.costN = 0; p.costK = 0; }
-        m.s += x.q; fl.sell += (x.a - x.fee - x.tax) * fxT;
+        m.s += x.q; fl.sell += (x.a - x.fee - x.tax) * fxT; fl.soldCost += outK;
         cashAdd(x, x.ccy, x.a - x.fee - x.tax);
       }
     } else if (x.t === '평단보정') {
@@ -651,7 +652,7 @@ function compute(raw) {
     applyThrough(d);
     for (const c in px) if (c !== FX && px[c][d]) last[c] = px[c][d][3];
     for (const f of filters) {
-      let val = 0, cost = 0, o = 0, hi = 0, lo = 0, realized = 0, buy = 0, sell = 0;
+      let val = 0, cost = 0, o = 0, hi = 0, lo = 0, realized = 0, buy = 0, sell = 0, soldCost = 0;
       const agg = {};
       for (const k in pos) {
         const p = pos[k];
@@ -668,9 +669,9 @@ function compute(raw) {
       // 계좌 손익용: 그날 예수금(달러는 그날 환율로) + 그날까지 넣은 돈
       for (const a in cash) if (inF(f, a)) cashK += cash[a].KRW + cash[a].USD * (lastFx || 1);
       for (const a in prin) if (inF(f, a)) pr += prin[a];
-      for (const a in flow) if (inF(f, a)) { buy += flow[a].buy; sell += flow[a].sell; }
+      for (const a in flow) if (inF(f, a)) { buy += flow[a].buy; sell += flow[a].sell; soldCost += flow[a].soldCost; }
       const cma = cash.CMA ? cash.CMA.KRW + cash.CMA.USD * (lastFx || 1) : 0;
-      views[f].series.push({ time: d, val, cost, o, hi, lo, realized, buy, sell, inc, cashK, pr, cma, fx: lastFx });
+      views[f].series.push({ time: d, val, cost, o, hi, lo, realized, buy, sell, soldCost, inc, cashK, pr, cma, fx: lastFx });
       for (const c in agg) (views[f].avg[c] ??= []).push(agg[c].q > 0 ? { time: d, value: agg[c].costN / agg[c].q } : { time: d });
     }
     for (const k in flow) delete flow[k];
@@ -725,18 +726,25 @@ function compute(raw) {
     v.realizedRows = Object.values(rz).map(a => ({ ...a, name: tick[a.code]?.name || a.code, r: a.soldCost ? a.realized / a.soldCost : 0 }))
       .sort((x, y) => x.lastSell < y.lastSell ? 1 : -1);
 
-    // 벤치마크: 같은 날 같은 금액으로 지수를 사고 팔았다면 누적 손익이 얼마였을지 (원화)
+    // 벤치마크: 같은 날 같은 금액으로 지수를 샀다면 누적 손익이 얼마였을지 (원화)
+    // 살 때: 산 금액만큼 지수를 삼. 팔 때: 내가 판 비율(판 수량의 원가 ÷ 팔기 전 원가)만큼 지수도 그날 값에 팜
+    // 지수는 현지 통화 단위로 들고 있고, 원화 평가는 매일 그날 환율로 (환율 없는 날에 산 것처럼 튀지 않게)
     v.bench = {};
     for (const [code, , ccy] of BENCH) {
       if (!px[code]) continue;
-      let units = 0, inSum = 0, outSum = 0, lastP = 0;
+      let units = 0, inSum = 0, outSum = 0, lastC = 0;
       v.bench[code] = v.series.map(s => {
         const b = px[code][s.time];
-        if (b) lastP = b[3] * (ccy === 'USD' ? (s.fx || 1) : 1);
-        if (!lastP) return { time: s.time };
-        if (s.buy) { units += s.buy / lastP; inSum += s.buy; }
-        if (s.sell) { const u = Math.min(units, s.sell / lastP); units -= u; outSum += s.sell; }
-        return { time: s.time, value: units * lastP + outSum - inSum };
+        if (b) lastC = b[3];
+        const fx = ccy === 'USD' ? s.fx : 1;
+        if (!lastC || !fx) return { time: s.time };
+        const pK = lastC * fx;
+        if (s.buy) { units += s.buy / pK; inSum += s.buy; }
+        if (s.soldCost > 0) {
+          const ratio = Math.min(1, s.soldCost / (s.cost + s.soldCost));
+          const u = units * ratio; units -= u; outSum += u * pK;
+        }
+        return { time: s.time, value: units * pK + outSum - inSum };
       });
     }
   }
