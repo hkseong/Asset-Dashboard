@@ -16,8 +16,11 @@
 <link rel="manifest" href="manifest.json?v=3">
 <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121418" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<!-- 저장된 PIN이 있으면 첫 화면부터 실루엣(로딩 뼈대)을 보여줌 -->
+<script>try { if (localStorage.getItem('assetPin')) document.documentElement.classList.add('booting'); } catch (e) {}</script>
+<!-- 폰트·차트 라이브러리는 첫 화면을 막지 않게 늦게 받음 (실루엣이 바로 뜨도록) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<script defer id="lwcScript" src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <style>
   :root {
     --bg: #f5f6f8; --panel: #ffffff; --ink: #1b1f27; --sub: #6b7280; --line: #e4e7ec; --soft: #eef0f3;
@@ -469,10 +472,135 @@
     section, .topbar::before, .pagenav, .infotip, dialog { box-shadow: inset 0 0 0 1px var(--sub); }
   }
   @media (prefers-reduced-motion: reduce) { .seg button { transition: none; } }
+
+  /* ───────── 로딩 실루엣 ─────────
+     곧 나올 화면과 같은 배치의 뼈대. 앱 아이콘이 두근두근, 빛이 스치고, 차트 선이 그려지다가 데이터가 오면 카드가 차례로 떠오름 */
+  #skel { display: none; }
+  html.booting #skel { display: block; }
+  html.booting #lock, html.booting #msg { display: none !important; }
+  #skel .topbar { pointer-events: none; }
+  .skb { position: relative; overflow: hidden; background: var(--track); border-radius: 8px; }
+  .skb::after {
+    content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.65) 50%, transparent 80%);
+    animation: skShine 1.5s cubic-bezier(.4,0,.2,1) infinite;
+  }
+  @media (prefers-color-scheme: dark) { .skb::after { background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.09) 50%, transparent 80%); } }
+  @keyframes skShine { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(100%); } }
+  #skel section { animation: skBreathe 2.6s ease-in-out infinite; }
+  #skel section:nth-of-type(2) { animation-delay: .15s; } #skel section:nth-of-type(3) { animation-delay: .3s; } #skel section:nth-of-type(4) { animation-delay: .45s; }
+  @keyframes skBreathe { 0%, 100% { opacity: 1; } 50% { opacity: .72; } }
+  #skel .brandicon { animation: skBeat 1.3s ease-in-out infinite; }
+  @keyframes skBeat { 0%, 100% { transform: scale(1); } 14% { transform: scale(1.13); } 28% { transform: scale(1); } 42% { transform: scale(1.08); } 70% { transform: scale(1); } }
+  .skrow { display: flex; gap: 10px; align-items: center; }
+  .sk-l { height: 12px; width: 110px; }
+  .sk-total { height: 40px; width: 62%; max-width: 300px; margin: 10px 0 10px; border-radius: 10px; }
+  .sk-pl { height: 16px; width: 48%; max-width: 230px; }
+  .sk-sm { height: 11px; width: 34%; max-width: 180px; margin-top: 10px; }
+  .sk-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .sk-stats div { display: grid; gap: 6px; }
+  .sk-stats .a { height: 10px; width: 50%; } .sk-stats .b { height: 15px; width: 80%; }
+  .sk-h { height: 16px; width: 84px; }
+  .sk-seg { height: 30px; width: 150px; border-radius: var(--r-ctl); margin-left: auto; }
+  .sk-chart { position: relative; height: 260px; margin-top: 16px; }
+  .sk-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .sk-chart .grid line { stroke: var(--line); }
+  .sk-chart .ln { fill: none; stroke: var(--sub); stroke-opacity: .5; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: skDraw 2.4s cubic-bezier(.6,0,.3,1) infinite; }
+  .sk-chart .ar { fill: url(#skFill); opacity: 0; animation: skArea 2.4s ease-in-out infinite; }
+  @keyframes skDraw { 0% { stroke-dashoffset: 1000; } 65% { stroke-dashoffset: 0; } 85% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+  @keyframes skArea { 0%, 40% { opacity: 0; } 70%, 85% { opacity: 1; } 100% { opacity: 0; } }
+  .sk-range { height: 30px; margin-top: 12px; border-radius: var(--r-ctl); }
+  .sk-chips { display: flex; gap: 6px; margin-top: 14px; } .sk-chips .skb { height: 30px; width: 64px; border-radius: 999px; }
+  .sk-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .sk-item:last-child { border-bottom: 0; }
+  .sk-item .l { display: grid; gap: 7px; width: 45%; } .sk-item .r { display: grid; gap: 7px; width: 28%; justify-items: end; }
+  .sk-item .a { height: 14px; width: 70%; } .sk-item .b { height: 10px; width: 100%; } .sk-item .c { height: 14px; width: 100%; } .sk-item .d { height: 10px; width: 70%; }
+  .sk-tabbar { display: none; }
+  @media (min-width: 1100px) {
+    #skel .s-hero { grid-area: hero; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: center; }
+    #skel .s-hero .sk-stats { margin: 0; padding: 0 0 0 24px; border-top: 0; border-left: 1px solid var(--line); }
+    #skel .s-total { grid-area: total; } #skel .s-ticker { grid-area: ticker; } #skel .s-hold { grid-area: hold; }
+    #skel .s-ticker .sk-chart { height: 260px !important; }
+  }
+  @media (max-width: 560px) {
+    .sk-seg { width: 120px; }
+    .sk-chart { height: 220px; }
+    .sk-tabbar { display: block; position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      width: 168px; height: 54px; border-radius: 999px; background: var(--glass); box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+      -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); }
+  }
+  /* 데이터가 오면: 카드가 아래에서 살짝 떠오르며 차례로 등장 */
+  #app.reveal .dash > section, #app.reveal #pageMonth > section { animation: rise .55s cubic-bezier(.2,.8,.2,1) both; }
+  /* 상단 바는 안에 고정 위치 탭 바·+ 버튼이 있어서 transform 없이 투명도만 (transform이 붙으면 그 둘이 바에 따라붙음) */
+  #app.reveal .topbar { animation: fadeIn .4s ease both; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  #app.reveal .dash > section:nth-of-type(1) { animation-delay: .04s; }
+  #app.reveal .dash > section:nth-of-type(2) { animation-delay: .1s; }
+  #app.reveal .dash > section:nth-of-type(3) { animation-delay: .16s; }
+  #app.reveal .dash > section:nth-of-type(4) { animation-delay: .22s; }
+  #app.reveal .dash > section:nth-of-type(5) { animation-delay: .28s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .skb::after, #skel section, #skel .brandicon, .sk-chart .ln, .sk-chart .ar, #app.reveal * { animation: none !important; }
+    .sk-chart .ln { stroke-dashoffset: 0; }
+  }
 </style>
 </head>
 <body>
 <main>
+  <!-- 로딩 실루엣: 실제 화면과 같은 배치. 데이터가 오면 사라짐 -->
+  <div id="skel" aria-busy="true" aria-label="불러오는 중">
+    <div class="topbar">
+      <div class="brand"><img class="brandicon" src="apple-touch-icon.png?v=3" alt="" width="32" height="32"><span class="appname">Portfolio</span></div>
+      <div class="skb" style="height:30px;width:150px;border-radius:var(--r-ctl);margin-left:auto"></div>
+      <div class="skb" style="height:34px;width:34px;border-radius:var(--r-btn)"></div>
+    </div>
+    <div class="dash">
+      <section class="s-hero">
+        <div>
+          <div class="skb sk-l"></div>
+          <div class="skb sk-total"></div>
+          <div class="skb sk-pl"></div>
+          <div class="skb sk-sm"></div>
+        </div>
+        <div class="sk-stats">
+          <div><span class="skb a"></span><span class="skb b"></span></div>
+          <div><span class="skb a"></span><span class="skb b"></span></div>
+          <div><span class="skb a"></span><span class="skb b"></span></div>
+        </div>
+      </section>
+      <section class="s-total">
+        <div class="skrow"><div class="skb sk-h"></div><div class="skb sk-seg"></div></div>
+        <div class="sk-chart">
+          <svg viewBox="0 0 600 260" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="skFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sub)" stop-opacity=".18"/><stop offset="1" stop-color="var(--sub)" stop-opacity="0"/></linearGradient></defs>
+            <g class="grid"><line x1="0" x2="600" y1="52" y2="52"/><line x1="0" x2="600" y1="117" y2="117"/><line x1="0" x2="600" y1="182" y2="182"/><line x1="0" x2="600" y1="247" y2="247"/></g>
+            <path class="ar" d="M0,200 C40,190 60,170 90,175 S150,140 180,150 S240,110 270,120 S330,150 360,130 S420,80 450,90 S520,60 560,50 L600,44 L600,260 L0,260 Z"/>
+            <path class="ln" pathLength="1000" d="M0,200 C40,190 60,170 90,175 S150,140 180,150 S240,110 270,120 S330,150 360,130 S420,80 450,90 S520,60 560,50 L600,44"/>
+          </svg>
+        </div>
+        <div class="skb sk-range"></div>
+      </section>
+      <section class="s-ticker">
+        <div class="skrow"><div class="skb sk-h"></div><div class="skb sk-seg" style="width:90px"></div></div>
+        <div class="sk-chips"><span class="skb"></span><span class="skb"></span><span class="skb"></span><span class="skb"></span></div>
+        <div class="sk-chart" style="height:200px">
+          <svg viewBox="0 0 600 260" preserveAspectRatio="none" aria-hidden="true">
+            <g class="grid"><line x1="0" x2="600" y1="65" y2="65"/><line x1="0" x2="600" y1="130" y2="130"/><line x1="0" x2="600" y1="195" y2="195"/></g>
+            <path class="ln" pathLength="1000" style="animation-delay:.3s" d="M0,150 C50,160 70,120 110,128 S170,170 210,150 S270,90 310,100 S370,140 410,118 S470,70 510,80 S570,60 600,58"/>
+          </svg>
+        </div>
+      </section>
+      <section class="s-hold">
+        <div class="sk-item"><div class="l"><span class="skb a"></span><span class="skb b"></span></div><div class="r"><span class="skb c"></span><span class="skb d"></span></div></div>
+        <div class="sk-item"><div class="l"><span class="skb a"></span><span class="skb b"></span></div><div class="r"><span class="skb c"></span><span class="skb d"></span></div></div>
+        <div class="sk-item"><div class="l"><span class="skb a"></span><span class="skb b"></span></div><div class="r"><span class="skb c"></span><span class="skb d"></span></div></div>
+      </section>
+    </div>
+    <div class="sk-tabbar"></div>
+  </div>
+
   <form id="lock" class="lock" hidden>
     <img class="lockicon" src="apple-touch-icon.png?v=3" alt="" width="64" height="64">
     <h1 class="appname">Portfolio</h1>
@@ -672,7 +800,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.20 22:43'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.20 22:45'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -2332,12 +2460,19 @@ async function api(body) {
   return res;
 }
 
+// 차트 라이브러리는 defer로 받으니까, 데이터가 먼저 오면 라이브러리 도착까지 잠깐 기다림
+const chartsLib = () => window.LightweightCharts ? Promise.resolve() : new Promise(r => {
+  $('lwcScript').addEventListener('load', r, { once: true });
+  $('lwcScript').addEventListener('error', r, { once: true });
+});
+const booting = on => document.documentElement.classList.toggle('booting', on);
+
 async function load(pin, remember) {
-  $('lock').hidden = true; $('msg').hidden = false; $('msg').textContent = '불러오는 중…';
+  $('lock').hidden = true; $('msg').hidden = true; booting(true); // 실루엣 표시
   const res = await post({ pin, action: 'get' });
   if (!res.ok) {
-    store.clear();
-    $('msg').hidden = true; $('lock').hidden = false;
+    store.clear(); booting(false);
+    $('lock').hidden = false;
     $('err').textContent = res.error;
     $('pin').value = ''; $('pin').focus();
     return;
@@ -2345,13 +2480,16 @@ async function load(pin, remember) {
   PIN = pin;
   if (remember) store.set(pin); else store.clear();
   try {
+    await chartsLib();
     RAW = res.data; S = compute(withLive(RAW));
-    $('msg').hidden = true; $('app').hidden = false; $('fab').hidden = false;
+    booting(false); $('app').hidden = false; $('fab').hidden = false;
+    $('app').classList.add('reveal'); setTimeout(() => $('app').classList.remove('reveal'), 1200); // 카드가 차례로 떠오름
     if (!chartsReady) createCharts();
     renderAll();
     window.scrollTo(0, 0);
     liveFetch();
   } catch (e) {
+    booting(false);
     $('msg').hidden = false;
     $('msg').textContent = '계산 중 오류: ' + e.message + ' (거래 시트 형식을 확인하세요)';
     console.error(e);
