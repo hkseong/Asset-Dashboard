@@ -108,6 +108,17 @@
   #chipsClosed { margin-top: 6px; }
   .tinfo { font-size: 13px; color: var(--sub); margin: 8px 0; min-height: 18px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .tinfo .nm { color: var(--ink); font-weight: 600; }
+  /* 종목 정보: 이름 줄 + 숫자 줄. 길어도 줄바꿈하지 않고 말줄임 → 카드 높이 고정 */
+  #tinfo .tk1 { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+  #tinfo .tk1 .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tinfo .tk2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-variant-numeric: tabular-nums; }
+  @media (max-width: 560px) {
+    #secTicker .inforow { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 30px 20px; align-items: center; column-gap: 8px; row-gap: 0; }
+    #tinfo { display: contents; }
+    #tinfo .tk1 { grid-column: 1; grid-row: 1; }
+    #secTicker .inforow .tfsel { grid-column: 2; grid-row: 1; }
+    #tinfo .tk2 { grid-column: 1 / -1; grid-row: 2; font-size: 12.5px; color: var(--sub); }
+  }
   .icon-btn { border: 0; background: none; color: var(--sub); cursor: pointer; font: inherit; font-size: 13px; padding: 2px 4px; }
 
   /* 보유 종목: 도넛 + 표 */
@@ -159,7 +170,8 @@
     .mrow .r { text-align: right; flex: none; }
     .mrow .nm { font-size: 15px; font-weight: 600; }
     .mrow .nm small { color: var(--sub); font-weight: 400; font-size: 11px; margin-left: 5px; }
-    .mrow .sub { font-size: 12px; color: var(--sub); margin-top: 2px; }
+    .mrow .sub { font-size: 12px; color: var(--sub); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .mrow .sub > span { white-space: nowrap; } /* 숫자 중간에서 끊지 않고, 넘치면 항목 단위로 다음 줄 */
     .mrow .v { font-size: 15px; font-weight: 600; }
     .mrow .badge { margin-left: 5px; }
     .mrow .up, .mtotal .up { color: var(--up); } .mrow .down, .mtotal .down { color: var(--down); } /* 손익 색이 회색에 묻히지 않게 */
@@ -998,7 +1010,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.21 01:32'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.21 01:45'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -1980,7 +1992,7 @@ const PXFULL = {}, PXLOADING = {};
 async function loadHistory(code, ccy) {
   if (PXLOADING[code]) return;
   PXLOADING[code] = true;
-  $('tinfo').insertAdjacentHTML('beforeend', ' <span id="histLoading" style="color:var(--sub)">· 상장 이후 시세 받는 중…</span>');
+  ($('tinfo').querySelector('.tk1') || $('tinfo')).insertAdjacentHTML('beforeend', ' <span id="histLoading" style="color:var(--sub);font-size:12px;white-space:nowrap">· 상장 이후 시세 받는 중…</span>'); // 이름 줄에 붙여서 줄이 늘지 않게
   const res = await post({ pin: PIN, action: 'history', code, ccy });
   PXLOADING[code] = false;
   if (res.ok && res.rows && res.rows.length) {
@@ -2128,7 +2140,7 @@ function renderMonthly() {
     const cx = padL + gw * i + gw / 2;
     svg += `<g class="mg" data-i="${i}"><rect x="${cx - gw / 2}" y="0" width="${gw}" height="${H}" fill="transparent"></rect>`
       + bar(cx - bw - 1, x.flow, css('--sub')) + bar(cx + 1, x.pl, x.pl >= 0 ? css('--up') : css('--down'))
-      + `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="11" fill="${css('--sub')}">${x.m.endsWith('-01') || i === 0 ? x.m.slice(2, 4) + '.' : ''}${+x.m.slice(5)}</text></g>`;
+      + `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="11" fill="${css('--sub')}">${x.m.endsWith('-01') ? '’' + x.m.slice(2, 4) : +x.m.slice(5)}</text></g>`;
   });
   $('mChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="월별 넣은 돈과 계좌 손익">${svg}</svg><div class="tip" id="mTip" hidden></div>`;
   const tip = $('mTip'), box = $('mChart');
@@ -2150,7 +2162,7 @@ function renderMonthly() {
   const tf = M.reduce((s, x) => s + x.flow, 0), tn = M.reduce((s, x) => s + x.net, 0), tp = M.reduce((s, x) => s + x.pl, 0), ti = M.reduce((s, x) => s + x.inc, 0);
   $('mFoot').innerHTML = `<tr><td>합계</td><td>${signed(tf)}</td><td>${signed(tn)}</td><td class="${cls(tp)}">${signed(tp)}</td><td></td><td>${signed(ti)}</td><td>${won(cur.assets)}</td><td></td></tr>`;
   $('mRowsM').innerHTML = R.map(x => `<div class="mrow" style="cursor:default">
-      <div class="l"><div class="nm">${x.m.slice(0, 4)}.${x.m.slice(5)}</div><div class="sub">넣은 돈 ${signed(x.flow)}원</div><div class="sub">순매수 ${signed(x.net)}원 · CMA ${won(x.cma)}원</div></div>
+      <div class="l"><div class="nm">${x.m.slice(0, 4)}.${x.m.slice(5)}</div><div class="sub">넣은 돈 ${signed(x.flow)}원</div><div class="sub"><span>순매수 ${signed(x.net)}원</span>${x.cma ? ` · <span>CMA ${won(x.cma)}원</span>` : ''}</div></div>
       <div class="r"><div class="v ${cls(x.pl)}">${signed(x.pl)}원</div><div class="sub ${cls(x.r)}">${pct(x.r)}</div><div class="sub">자산 ${won(x.assets)}원</div></div>
     </div>`).join('');
 }
@@ -2404,11 +2416,11 @@ function showTicker(code) {
   ['kstartSeg', 'tgAvg', 'tgMarks', 'modeSeg', 'tfTicker'].forEach(id => { const el = $(id); if (el) el.style.visibility = kToday ? 'hidden' : ''; });
   if (kToday) renderTickerToday(code, ccy); else applyRange(tickerChart, S._lastShown, view.rgK);
 
-  const head = `<span class="nm">${esc(label(code))}</span><button type="button" class="icon-btn" id="aliasBtn" title="별칭 바꾸기">✎</button>`;
-  $('tinfo').innerHTML = head + (h
-    ? `${qty(h.q)}주, 평단 ${money(h.avgN, ccy)}, 평가손익 <span class="${cls(h.pl)}">${signed(h.pl)}원</span>`
-    : c ? `보유하지 않음, 실현손익 <span class="${cls(c.realized)}">${signed(c.realized)}원</span>` : '')
-    ;
+  const head = `<span class="tk1"><span class="nm">${esc(label(code))}</span><button type="button" class="icon-btn" id="aliasBtn" title="별칭 바꾸기">✎</button></span>`;
+  const q4 = q => Number.isInteger(q) ? String(q) : (+q.toFixed(4)).toString(); // 소수 주는 넷째 자리까지만 (줄바꿈 방지)
+  $('tinfo').innerHTML = head + `<span class="tk2">${h
+    ? `<span title="${qty(h.q)}주">${q4(h.q)}주</span> · 평단 ${money(h.avgN, ccy)} · 평가손익 <span class="${cls(h.pl)}">${signed(h.pl)}원</span>`
+    : c ? `보유하지 않음 · 실현손익 <span class="${cls(c.realized)}">${signed(c.realized)}원</span>` : ''}</span>`;
   if (kToday) renderTickerTodayInfo(code, ccy); else updatePeak();
   $('aliasBtn').onclick = async () => {
     const cur = S.tick[code]?.alias || label(code);
