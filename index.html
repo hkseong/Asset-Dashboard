@@ -310,7 +310,12 @@
   .tinfo .kv b { color: var(--ink); font-weight: 650; margin-left: 2px; }
   .tinfo .kv b.up { color: var(--up); } .tinfo .kv b.down { color: var(--down); }
   .tinfo .kv + .kv { margin-left: 8px; }
-  .legend .lgl { display: inline-flex; align-items: center; margin-right: 2px; }
+  .legend .lgl { display: inline-flex; align-items: center; margin-right: 2px; flex: none; }
+  /* 지수 비교 줄: 항상 한 줄 (넘치면 옆으로 밀어서 봄) */
+  #totalLegend:has(.bench) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #totalLegend:has(.bench)::-webkit-scrollbar { display: none; }
+  #totalLegend .bench { flex: none; white-space: nowrap; }
+  @media (max-width: 560px) { #totalLegend:has(.bench) { gap: 5px; } #totalLegend .bench { padding-left: 7px; padding-right: 7px; } #totalLegend .bv { display: none; } } /* 폰: 값은 차트 오른쪽 축 이름표로 보이니 범례에선 뺌 */
   .headsub { font-size: 13px; color: var(--sub); }
   h2 .info { vertical-align: 2px; }
 
@@ -928,7 +933,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.21 00:17'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.21 00:18'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -964,7 +969,7 @@ function splitPriceDivisor(code, priceDate, basisDate) {
   return code === 'SOXX' && priceDate < SOXX_SPLIT.date && basisDate >= SOXX_SPLIT.date ? SOXX_SPLIT.ratio : 1;
 }
 // 벤치마크 지수: [코드, 이름, 통화, 선 색]
-const BENCH = [['IDX_SPX', 'S&P500', 'USD', '#14a3a3'], ['IDX_NDX', '나스닥100', 'USD', '#8a5cf0'], ['IDX_KOSPI', '코스피', 'KRW', '#e8850c']];
+const BENCH = [['IDX_SPX', 'S&P500', 'USD', '#14a3a3'], ['IDX_NDX', 'NASDAQ100', 'USD', '#8a5cf0'], ['IDX_KOSPI', 'KOSPI', 'KRW', '#e8850c']];
 
 // 별칭이 없으면 운용사 브랜드를 떼서 자동으로 짧게
 const BRANDS = /^(TIGER|KODEX|PLUS|ACE|RISE|SOL|HANARO|KOSEF|ARIRANG|KIWOOM|1Q|TIME|KoAct|WON|BNK|파워|마이티|히어로즈|TRUSTON|UNICORN)\s+/i;
@@ -1641,9 +1646,9 @@ function renderTotal() {
     : lastS ? `<span class="kv">평가액 <b>${won(lastS.val)}원</b></span><span class="kv">매입 <b>${won(lastS.cost)}원</b></span>${tip('두 선의 간격이 평가손익입니다.')}` : '';
   $('totalLegend').hidden = isAcct;
   $('totalLegend').innerHTML = isAcct ? '' : isPnl
-    ? `<span class="lgl">지수 비교${tip('같은 날 같은 금액으로 지수를 사고, 판 날엔 내가 판 비율만큼 지수도 팔았다면 손익이 얼마였을지 보여줍니다.')}</span>`
+    ? `<span class="lgl">지수${tip('같은 날 같은 금액으로 지수를 사고, 판 날엔 내가 판 비율만큼 지수도 팔았다면 손익이 얼마였을지 보여줍니다.')}</span>`
       + BENCH.filter(([c]) => bench[c]).map(([code, name, , color]) => `<button type="button" class="tg bench" data-b="${code}" aria-pressed="${!!view.bench[code]}">`
-        + `<i style="background:${color}"></i>${name}${view.bench[code] && benchNow[code] != null ? ` <span class="${cls(benchNow[code])}">${signed(benchNow[code])}</span>` : ''}</button>`).join('')
+        + `<i style="background:${color}"></i>${name}${view.bench[code] && benchNow[code] != null ? ` <span class="bv ${cls(benchNow[code])}">${signed(benchNow[code])}</span>` : ''}</button>`).join('')
     : '<span><i style="background:var(--total)"></i>평가액</span><span><i style="background:var(--sub)"></i>매입금액</span>';
   $('totalLegend').querySelectorAll('.bench').forEach(b => b.onclick = () => {
     view.bench = { ...view.bench, [b.dataset.b]: !view.bench[b.dataset.b] }; saveView(); renderTotal();
