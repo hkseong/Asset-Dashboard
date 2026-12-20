@@ -777,25 +777,34 @@
   .sk-chips { margin-top: var(--s3); }
 
   /* ───────── 켜기/끄기 스위치 (지수·평단·매매): 켜면 그 선 색으로 차오르고, 누르면 손잡이가 유리 렌즈처럼 부풀어 오름 ───────── */
-  .legend .tg.swt, #totalLegend .bench.swt { display: inline-flex; align-items: center; gap: 6px; padding: 4px 2px 4px 6px; border: 0; background: transparent !important; box-shadow: none !important;
+  .legend .tg.tswt, #totalLegend .bench.tswt { display: inline-flex; align-items: center; gap: 6px; padding: 4px 2px 4px 6px; border: 0; background: transparent !important; box-shadow: none !important;
     text-decoration: none !important; opacity: 1 !important; color: var(--ink); }
-  .legend .tg.swt[aria-pressed="false"] { color: var(--sub); }
-  .legend .tg.swt:active { transform: none; }
-  .sw { position: relative; flex: none; width: 34px; height: 20px; border-radius: 999px; background: var(--track);
+  .legend .tg.tswt[aria-pressed="false"] { color: var(--sub); }
+  .legend .tg.tswt:active { transform: none; }
+  .tsw { position: relative; flex: none; width: 34px; height: 20px; border-radius: 999px; background: var(--track);
     box-shadow: inset 0 0 0 1px var(--ctl-edge); transition: background-color .3s var(--ease-out); }
-  .tg[aria-pressed="true"] .sw { background: var(--c, var(--ink)); box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
-  .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 999px; background: #fff;
+  .tg[aria-pressed="true"] .tsw { background: var(--c, var(--ink)); box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+  .tsw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 999px; background: #fff;
     box-shadow: 0 1px 3px rgba(0,0,0,.25), inset 0 0 0 .5px rgba(0,0,0,.04);
     transition: transform .45s cubic-bezier(.3,1.5,.45,1), scale .3s cubic-bezier(.3,1.6,.45,1), background-color .2s, box-shadow .2s; }
-  .tg[aria-pressed="true"] .sw::after { transform: translateX(14px); }
-  .tg.swt:active .sw::after { scale: 1.45 1.3; background: rgba(255,255,255,.28); -webkit-backdrop-filter: blur(1.5px) saturate(180%); backdrop-filter: blur(1.5px) saturate(180%);
+  .tg[aria-pressed="true"] .tsw::after { transform: translateX(14px); }
+  .tg.tswt:active .tsw::after { scale: 1.45 1.3; background: rgba(255,255,255,.28); -webkit-backdrop-filter: blur(1.5px) saturate(180%); backdrop-filter: blur(1.5px) saturate(180%);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.85), inset 0 -2px 3px rgba(255,255,255,.5), 0 2px 8px rgba(0,0,0,.18); }
-  @media (prefers-reduced-motion: reduce) { .sw, .sw::after { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .tsw, .tsw::after { transition: none; } }
   @media (max-width: 560px) { /* 폰: 지수 셋이 한 줄에 들어가도록 조금 작게 */
-    .legend .tg.swt, #totalLegend .bench.swt { gap: 4px; padding: 4px 0 4px 2px; }
-    .sw { width: 28px; height: 17px; } .sw::after { width: 13px; height: 13px; }
-    .tg[aria-pressed="true"] .sw::after { transform: translateX(11px); }
+    .legend .tg.tswt, #totalLegend .bench.tswt { gap: 4px; padding: 4px 0 4px 2px; }
+    .tsw { width: 28px; height: 17px; } .tsw::after { width: 13px; height: 13px; }
+    .tg[aria-pressed="true"] .tsw::after { transform: translateX(11px); }
   }
+
+  /* 미보유 버튼 + 칩 줄 오른쪽 끝을 흐리게 (잘린 칩이 툭 끊겨 보이지 않게) */
+  .more { display: inline-flex; align-items: center; gap: 5px; padding: 0 9px 0 12px; height: 30px; flex: none; font-size: 13px; color: var(--sub); white-space: nowrap; }
+  .more .cnt { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px;
+    background: var(--track); color: var(--ink); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .more svg { transition: transform .4s cubic-bezier(.3,1.5,.45,1); }
+  .more[aria-expanded="true"] { color: var(--ink); }
+  .more[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .chiprow .chips, .chips.closed { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); padding-right: 16px; }
 </style>
 </head>
 <body>
@@ -924,8 +933,8 @@
       <div class="legend" id="tickerLegend">
         <div class="todaylg" id="tkTodayLg" hidden><span><i class="dash"></i>전일 종가</span><span><i style="background:var(--up)"></i>위</span><span><i style="background:var(--down)"></i>아래</span></div>
         <div class="seg" id="kstartSeg" role="group" aria-label="차트 시작 시점"></div>
-        <button type="button" class="tg swt" role="switch" id="tgAvg" aria-pressed="true" style="--c:var(--avg)"><span class="lg">내 평단</span><span class="sm">평단</span><span class="sw" aria-hidden="true"></span></button>
-        <button type="button" class="tg swt" role="switch" id="tgMarks" aria-pressed="true" style="--c:var(--up)"><span class="lg">매수·매도</span><span class="sm">매매</span><span class="sw" aria-hidden="true"></span></button>
+        <button type="button" class="tg swt" role="switch" id="tgAvg" aria-pressed="true" style="--c:var(--avg)"><span class="lg">내 평단</span><span class="sm">평단</span><span class="tsw" aria-hidden="true"></span></button>
+        <button type="button" class="tg swt" role="switch" id="tgMarks" aria-pressed="true" style="--c:var(--up)"><span class="lg">매수·매도</span><span class="sm">매매</span><span class="tsw" aria-hidden="true"></span></button>
       </div>
     </section>
 
@@ -1055,7 +1064,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.21 01:57'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.21 02:02'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -1877,7 +1886,7 @@ function createCharts() {
   $('closedToggle').onclick = () => {
     view.showClosed = !view.showClosed;
     if (view.showClosed) { renderChips(); $('chipsClosed').hidden = true; slideShow($('chipsClosed'), true); }
-    else { $('closedToggle').textContent = `미보유 ${S.views[view.f].closed.length} ▾`; slideShow($('chipsClosed'), false, renderChips); }
+    else { $('closedToggle').setAttribute('aria-expanded', false); slideShow($('chipsClosed'), false, renderChips); }
   };
   $('tgAvg').onclick = () => { view.avg = !view.avg; saveView(); showTicker(view.code); };
   $('tgMarks').onclick = () => { view.marks = !view.marks; saveView(); showTicker(view.code); };
@@ -1977,11 +1986,21 @@ function renderTotal() {
       : `<span class="kv">주식 손익 <b class="${cls(nowPnl)}">${signed(nowPnl)}원</b></span>${tip('평가손익 + 실현손익 + 배당·이자. 수수료·환전 같은 비용을 뺀 순수한 주식 성적입니다.')}`
     : lastS ? `<span class="kv">평가액 <b>${won(lastS.val)}원</b></span><span class="kv">매입 <b>${won(lastS.cost)}원</b></span>` : '';
   $('totalLegend').style.visibility = '';
-  $('totalLegend').innerHTML = isAcct ? (lastS ? `<span class="kv">총자산 <b>${won(lastS.val + (lastS.cashK || 0))}원</b></span><span class="kv">넣은 돈 <b>${won(lastS.pr || 0)}원</b></span>` : '') : isPnl
+  const lgHtml = isAcct ? (lastS ? `<span class="kv">총자산 <b>${won(lastS.val + (lastS.cashK || 0))}원</b></span><span class="kv">넣은 돈 <b>${won(lastS.pr || 0)}원</b></span>` : '') : isPnl
     ? `<span class="lgl">지수${tip('같은 날 같은 금액으로 지수를 사고, 판 날엔 내가 판 비율만큼 지수도 팔았다면 손익이 얼마였을지 보여줍니다.')}</span>`
       + BENCH.filter(([c]) => bench[c]).map(([code, name, , color]) => `<button type="button" class="tg bench swt" role="switch" aria-checked="${!!view.bench[code]}" data-b="${code}" aria-pressed="${!!view.bench[code]}" style="--c:${color}">`
-        + `${name}${view.bench[code] && benchNow[code] != null ? ` <span class="bv ${cls(benchNow[code])}">${signed(benchNow[code])}</span>` : ''}<span class="sw" aria-hidden="true"></span></button>`).join('')
+        + `${name}${view.bench[code] && benchNow[code] != null ? ` <span class="bv ${cls(benchNow[code])}">${signed(benchNow[code])}</span>` : ''}<span class="tsw" aria-hidden="true"></span></button>`).join('')
     : `<span><i style="background:var(--total)"></i>평가액</span><span><i style="background:var(--sub)"></i>매입금액</span>${tip('두 선의 간격이 평가손익입니다.')}`;
+  { // 같은 지수 스위치들이 그대로면 통째로 갈아 끼우지 않고 상태만 바꿈 → 스위치가 끊기지 않고 미끄러짐
+    const L = $('totalLegend'), tmp = document.createElement('div'); tmp.innerHTML = lgHtml;
+    const keys = el => [...el.querySelectorAll('.bench')].map(b => b.dataset.b).join();
+    if (keys(L) && keys(L) === keys(tmp)) tmp.querySelectorAll('.bench').forEach(nb => {
+      const ob = L.querySelector(`.bench[data-b="${nb.dataset.b}"]`);
+      ['aria-pressed', 'aria-checked'].forEach(a => ob.setAttribute(a, nb.getAttribute(a)));
+      ob.querySelector('.bv')?.remove(); const nv = nb.querySelector('.bv'); if (nv) ob.insertBefore(nv, ob.querySelector('.tsw'));
+    });
+    else L.innerHTML = lgHtml;
+  }
   $('totalLegend').querySelectorAll('.bench').forEach(b => b.onclick = () => {
     view.bench = { ...view.bench, [b.dataset.b]: !view.bench[b.dataset.b] }; saveView(); renderTotal();
   });
@@ -2384,12 +2403,17 @@ function renderDonut() {
 }
 
 // ───────── 종목 칩 / 차트 ─────────
+// '미보유' 버튼: 글자 + 개수 배지 + 펼치면 뒤집히는 화살표 (글자가 바뀌지 않아 버튼 폭이 그대로)
+function closedLabel(n) {
+  const b = $('closedToggle');
+  if (b.dataset.n !== String(n)) { b.dataset.n = n; b.innerHTML = `<span>미보유</span><span class="cnt">${n}</span><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`; }
+}
 function renderChips() {
   const v = S.views[view.f];
   const chip = h => `<button type="button" data-code="${esc(h.code)}" aria-pressed="${h.code === view.code}" title="${esc(S.tick[h.code]?.name || h.code)}">${esc(label(h.code))}</button>`;
   $('chipsHeld').innerHTML = v.holdings.map(chip).join('') || '<span style="color:var(--sub);font-size:13px">보유 종목 없음</span>';
   $('closedToggle').hidden = !v.closed.length;
-  $('closedToggle').textContent = (view.showClosed ? '접기 ▴' : `미보유 ${v.closed.length} ▾`);
+  closedLabel(v.closed.length);
   $('closedToggle').setAttribute('aria-expanded', view.showClosed);
   $('chipsClosed').hidden = !view.showClosed;
   $('chipsClosed').innerHTML = v.closed.map(chip).join('');
