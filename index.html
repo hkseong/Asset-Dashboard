@@ -648,11 +648,11 @@
   /* 렌즈 안 글자 사본: 평소엔 숨김, 떠오르거나 움직일 때만 */
   .lensw { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; display: none; }
   .lensc { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-  .lensw > span { position: absolute; inset: 0; }
-  .lensw .lm { -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--bw), #000 calc(100% - var(--bw)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--bw), #000 calc(100% - var(--bw)), transparent); }
-  .lensw .ll, .lensw .lr { transform: scale(.82, .92); }
-  .lensw .ll { transform-origin: 0 50%; -webkit-mask-image: linear-gradient(to right, #000, transparent var(--bw)); mask-image: linear-gradient(to right, #000, transparent var(--bw)); }
-  .lensw .lr { transform-origin: 100% 50%; -webkit-mask-image: linear-gradient(to left, #000, transparent var(--bw)); mask-image: linear-gradient(to left, #000, transparent var(--bw)); }
+  .lensw .lp { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+  .lensw .lq { position: absolute; top: 0; width: 0; height: 100%; transform-origin: 0 0; }
+  /* 렌즈 밑의 원래(보통 굵기) 글자는 렌즈 자리만큼 가려서 렌즈 안엔 굵은 글자 한 벌만 보이게 */
+  .seg.active > button { -webkit-mask-image: linear-gradient(to right, #000 calc(var(--l0) - var(--o)), transparent calc(var(--l0) - var(--o)), transparent calc(var(--l1) - var(--o)), #000 calc(var(--l1) - var(--o)));
+    mask-image: linear-gradient(to right, #000 calc(var(--l0) - var(--o)), transparent calc(var(--l0) - var(--o)), transparent calc(var(--l1) - var(--o)), #000 calc(var(--l1) - var(--o))); }
   .seg .thumb { will-change: transform; }
   .lensc button { pointer-events: none; transition: none !important; }
   .seg .thumb.moving .lensw { display: block; }
@@ -997,7 +997,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.21 01:08'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.21 01:15'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -1420,10 +1420,31 @@ document.addEventListener('click', ev => {
 }, true);
 addEventListener('scroll', () => { if (!infoTip.hidden) { infoTip.hidden = true; infoFor = null; } }, { passive: true });
 
+// 펼치기·접기: 높이를 부드럽게 늘이고 줄임 (애플식 감속 곡선)
+const EASE_OUT = 'cubic-bezier(.32,.72,0,1)';
+function smoothHeight(el, change) {
+  if (calm()) { change(); return; }
+  el.getAnimations().forEach(a => a.cancel());
+  const h0 = el.getBoundingClientRect().height; change(); const h1 = el.getBoundingClientRect().height;
+  if (Math.abs(h0 - h1) < 1) return;
+  el.style.overflow = 'hidden';
+  el.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 420, easing: EASE_OUT }).onfinish = () => el.style.overflow = '';
+}
+function slideShow(el, show, done) {
+  if (calm()) { el.hidden = !show; done && done(); return; }
+  el.getAnimations().forEach(a => a.cancel());
+  if (show) el.hidden = false;
+  const cs = getComputedStyle(el), h = el.getBoundingClientRect().height, mt = cs.marginTop, mb = cs.marginBottom;
+  const full = { height: h + 'px', marginTop: mt, marginBottom: mb, opacity: 1 }, zero = { height: '0px', marginTop: '0px', marginBottom: '0px', opacity: 0 };
+  el.style.overflow = 'hidden';
+  el.animate(show ? [zero, full] : [full, zero], { duration: show ? 420 : 320, easing: EASE_OUT }).onfinish = () => { el.style.overflow = ''; if (!show) el.hidden = true; done && done(); };
+}
 $('statsMore').onclick = () => {
-  const open = $('secHero').classList.toggle('open');
+  let open;
+  smoothHeight($('stats'), () => { open = $('secHero').classList.toggle('open'); });
   $('statsMore').setAttribute('aria-expanded', open);
   $('statsMore').textContent = open ? '접기' : '자세히';
+  if (open && !calm()) $('stats').querySelectorAll('.x').forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 60 + i * 40, easing: EASE_OUT, fill: 'backwards' }));
 };
 
 function seg(el, items, current, onPick) {
@@ -1479,7 +1500,7 @@ function placeThumb(el, anim) {
 const ENG = new WeakMap();
 const eng = el => { let e = ENG.get(el); if (!e) ENG.set(el, e = { x: 0, vx: 0, w: 0, vw: 0, L: 0, vL: 0, tx: 0, tw: 0, tL: 0, run: false, drag: false, press: false }); return e; };
 function setActive(el, on) {
-  if (on && !el.classList.contains('active')) el.querySelectorAll(':scope > button').forEach(b => b.style.width = b.offsetWidth + 'px'); // 굵기가 바뀌어도 칸 너비는 그대로
+  if (on && !el.classList.contains('active')) el.querySelectorAll(':scope > button').forEach(b => { b.style.width = b.offsetWidth + 'px'; b.style.setProperty('--o', b.offsetLeft + 'px'); }); // 굵기가 바뀌어도 칸 너비는 그대로
   if (!on) el.querySelectorAll(':scope > button').forEach(b => b.style.width = '');
   el.classList.toggle('active', on); // 떠 있는 동안: 바깥 글자는 보통 굵기, 렌즈 안에 든 글자만 굵게
   const t = el.querySelector(':scope > .thumb'); t && t.classList.toggle('moving', on);
@@ -1496,6 +1517,8 @@ function render(el, t, e) {
   const sx = (e.w / W) * (1 + (big ? .14 : .1) * L) * st * sq, sy = (1 + (big ? .1 : .16) * L) / Math.sqrt(st) * (1 + (1 - sq) * .6);
   const tx = px + e.w / 2 - W / 2;
   t.style.transform = `translate3d(${tx.toFixed(2)}px,0,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
+  const half = W * sx / 2, cx = tx + W / 2; // 렌즈가 덮는 가로 범위
+  el.style.setProperty('--l0', (cx - half).toFixed(1) + 'px'); el.style.setProperty('--l1', (cx + half).toFixed(1) + 'px');
   const xf = lensXf(t, tx, W, sx, sy); t.querySelectorAll('.lensc').forEach(c => c.style.transform = xf);
 }
 function kick(el) {
@@ -1541,22 +1564,36 @@ function edgeFilter(w, h) {
   }
   return `url(#${id})`;
 }
+// 렌즈 양 끝 굴절: 가장자리로 갈수록 더 눌리는 얇은 조각 여러 개를 이어 붙임.
+// 조각마다 보여 주는 부분이 서로 이어지고 겹치지 않아서 글자가 두 겹으로 번지지 않음
+const LENS_C = [.58, .7, .82, .93];
+function lensPieces(W, h) {
+  const bw = Math.max(4, Math.min(Math.round(h * .5), Math.floor(W / 2) - 4)), n = LENS_C.length, out = [];
+  let src = bw; // 안쪽 경계에서 원래 자리와 딱 맞물림
+  for (let i = n - 1; i >= 0; i--) {
+    const u0 = bw * i / n, u1 = bw * (i + 1) / n, c = LENS_C[i];
+    out.push({ u0, u1, c, d: u1 - c * src }); src -= (u1 - u0) / c;
+  }
+  return { bw, out };
+}
 function refreshLens(el, t, to) {
   let w = t.querySelector(':scope > .lensw');
-  if (!w) { // 가운데(그대로) + 양 끝(가장자리로 갈수록 살짝 눌려 보이는 굴절) 세 겹, 경계는 서서히 섞임
-    w = document.createElement('span'); w.className = 'lensw';
-    w.innerHTML = '<span class="lm"><span class="lensc"></span></span><span class="ll"><span class="lensc"></span></span><span class="lr"><span class="lensc"></span></span>';
-    t.append(w);
-  }
-  const cs = w.querySelectorAll('.lensc'), c = cs[0]; c.innerHTML = '';
+  if (!w) { w = document.createElement('span'); w.className = 'lensw'; t.append(w); }
+  const c = document.createElement('span'); c.className = 'lensc';
   el.querySelectorAll(':scope > button').forEach(b => {
     const k = b.cloneNode(true); k.removeAttribute('id'); k.tabIndex = -1;
     Object.assign(k.style, { position: 'absolute', left: b.offsetLeft + 'px', top: b.offsetTop + 'px', width: b.offsetWidth + 'px', height: b.offsetHeight + 'px', margin: 0 });
     c.append(k);
   });
   c.style.width = el.clientWidth + 'px'; c.style.height = el.clientHeight + 'px';
-  cs.forEach((k, i) => { k.inert = true; if (i) { k.innerHTML = c.innerHTML; k.style.width = c.style.width; k.style.height = c.style.height; } });
-  w.style.setProperty('--bw', Math.round(to.h * .55) + 'px');
+  const W = to.w, { bw, out } = lensPieces(W, to.h);
+  const piece = (left, width, inner) => `<span class="lp" style="left:${left}px;width:${width}px"><span class="lq" style="left:${-left}px;${inner}">${c.outerHTML}</span></span>`;
+  let html = piece(bw, W - 2 * bw, '');
+  out.forEach(({ u0, u1, c: k, d }) => {
+    html += piece(u0, u1 - u0, `transform:translateX(${d}px) scaleX(${k})`); // 왼쪽 끝
+    html += piece(W - u1, u1 - u0, `transform:translateX(${W - k * W - d}px) scaleX(${k})`); // 오른쪽 끝 (거울)
+  });
+  w.innerHTML = html; w.querySelectorAll('.lensc').forEach(k => k.inert = true);
   t._y = to.y;
 }
 // 렌즈가 x에 있고 (sx, sy)로 늘어나 있을 때, 사본이 원래 글자 자리에서 렌즈 중심 기준으로 LENS_MAG배 확대돼 보이도록 역변환
@@ -1750,7 +1787,11 @@ function createCharts() {
   tmCandle = new TradeArrows(); candle.attachPrimitive(tmCandle);
   tmLine = new TradeArrows(); closeLine.attachPrimitive(tmLine);
 
-  $('closedToggle').onclick = () => { view.showClosed = !view.showClosed; renderChips(); };
+  $('closedToggle').onclick = () => {
+    view.showClosed = !view.showClosed;
+    if (view.showClosed) { renderChips(); $('chipsClosed').hidden = true; slideShow($('chipsClosed'), true); }
+    else { $('closedToggle').textContent = `미보유 ${S.views[view.f].closed.length} ▾`; slideShow($('chipsClosed'), false, renderChips); }
+  };
   $('tgAvg').onclick = () => { view.avg = !view.avg; saveView(); showTicker(view.code); };
   $('tgMarks').onclick = () => { view.marks = !view.marks; saveView(); showTicker(view.code); };
   chartsReady = true;
@@ -1848,8 +1889,8 @@ function renderTotal() {
       ? `<span class="kv">계좌 손익 <b class="${cls(nowPnl)}">${signed(nowPnl)}원</b></span>${tip("총자산 − 넣은 돈. 수수료·환전·환차까지 전부 포함한, 증권사 '투자수익'과 같은 방식입니다. 지수 비교는 '주식 손익'에서 볼 수 있어요.")}`
       : `<span class="kv">주식 손익 <b class="${cls(nowPnl)}">${signed(nowPnl)}원</b></span>${tip('평가손익 + 실현손익 + 배당·이자. 수수료·환전 같은 비용을 뺀 순수한 주식 성적입니다.')}`
     : lastS ? `<span class="kv">평가액 <b>${won(lastS.val)}원</b></span><span class="kv">매입 <b>${won(lastS.cost)}원</b></span>${tip('두 선의 간격이 평가손익입니다.')}` : '';
-  $('totalLegend').style.visibility = isAcct ? 'hidden' : '';
-  $('totalLegend').innerHTML = isAcct ? '' : isPnl
+  $('totalLegend').style.visibility = '';
+  $('totalLegend').innerHTML = isAcct ? (lastS ? `<span class="kv">총자산 <b>${won(lastS.val + (lastS.cashK || 0))}원</b></span><span class="kv">넣은 돈 <b>${won(lastS.pr || 0)}원</b></span>` : '') : isPnl
     ? `<span class="lgl">지수${tip('같은 날 같은 금액으로 지수를 사고, 판 날엔 내가 판 비율만큼 지수도 팔았다면 손익이 얼마였을지 보여줍니다.')}</span>`
       + BENCH.filter(([c]) => bench[c]).map(([code, name, , color]) => `<button type="button" class="tg bench" data-b="${code}" aria-pressed="${!!view.bench[code]}">`
         + `<i style="background:${color}"></i>${name}${view.bench[code] && benchNow[code] != null ? ` <span class="bv ${cls(benchNow[code])}">${signed(benchNow[code])}</span>` : ''}</button>`).join('')
@@ -1859,7 +1900,7 @@ function renderTotal() {
   });
   // 오늘 모드: 손익 캔들/선, 일주월년, 지수 비교는 해당 없음
   ['tmodeSeg', 'tfTotal'].forEach(id => $(id).style.visibility = todayMode ? 'hidden' : '');
-  $('totalLegend').style.visibility = isAcct && !todayMode ? 'hidden' : ''; // 숨겨도 자리는 유지 → 카드 높이 고정
+ // 숨겨도 자리는 유지 → 카드 높이 고정
   if (todayMode) {
     $('totalLegend').innerHTML = '<span class="tl"><i style="background:var(--up)"></i>전일보다 오름</span><span class="tl"><i style="background:var(--down)"></i>내림</span>';
     const t = LIVE && todayStats();
