@@ -312,6 +312,7 @@
   .tinfo .kv + .kv { margin-left: 8px; }
   .legend .lgl { display: inline-flex; align-items: center; margin-right: 2px; flex: none; }
   /* 지수 비교 줄: 항상 한 줄 (넘치면 옆으로 밀어서 봄) */
+  #totalLegend, #tickerLegend { min-height: 32px; }
   #totalLegend:has(.bench) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   #totalLegend:has(.bench)::-webkit-scrollbar { display: none; }
   #totalLegend .bench { flex: none; white-space: nowrap; }
@@ -327,6 +328,7 @@
   }
   .inforow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
   .inforow .tinfo { margin: 0; flex: 1; min-width: 0; }
+  @media (max-width: 560px) { #secTotal .inforow { min-height: 38px; } } /* 형태를 바꿔 설명이 두 줄이 돼도 카드 높이 그대로 */
   .inforow .tfsel { flex: none; }
   .rangebar .seg { overflow-x: auto; max-width: 100%; scrollbar-width: none; }
   .rangebar .seg::-webkit-scrollbar { display: none; }
@@ -636,7 +638,7 @@
   .lensc button { font-weight: 600 !important; color: var(--ink) !important; }
   /* 렌즈 안 글자 사본: 평소엔 숨김, 떠오르거나 움직일 때만 */
   .lensw { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; display: none; }
-  .lensc { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  .lensc { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
   .seg .thumb { will-change: transform; }
   .lensc button { pointer-events: none; transition: none !important; }
   .seg .thumb.moving .lensw { display: block; }
@@ -978,7 +980,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.21 00:51'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.21 00:59'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -1459,6 +1461,8 @@ function placeThumb(el, anim) {
 const ENG = new WeakMap();
 const eng = el => { let e = ENG.get(el); if (!e) ENG.set(el, e = { x: 0, vx: 0, w: 0, vw: 0, L: 0, vL: 0, tx: 0, tw: 0, tL: 0, run: false, drag: false, press: false }); return e; };
 function setActive(el, on) {
+  if (on && !el.classList.contains('active')) el.querySelectorAll(':scope > button').forEach(b => b.style.width = b.offsetWidth + 'px'); // 굵기가 바뀌어도 칸 너비는 그대로
+  if (!on) el.querySelectorAll(':scope > button').forEach(b => b.style.width = '');
   el.classList.toggle('active', on); // 떠 있는 동안: 바깥 글자는 보통 굵기, 렌즈 안에 든 글자만 굵게
   const t = el.querySelector(':scope > .thumb'); t && t.classList.toggle('moving', on);
 }
@@ -1509,13 +1513,13 @@ function kick(el) {
 const EDGE = new Set();
 function edgeFilter(w, h) {
   w = Math.round(w); h = Math.round(h);
-  const id = `le2_${w}x${h}`;
+  const id = `le3_${w}x${h}`;
   if (!EDGE.has(id)) {
     EDGE.add(id);
-    const href = lensMap(w, h, h / 2, Math.max(5, h * .3));
+    const href = lensMap(w, h, h / 2, Math.max(6, h * .42));
     $('edgeDefs').insertAdjacentHTML('beforeend', `<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">`
       + `<feImage href="${href}" xlink:href="${href}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>`
-      + `<feDisplacementMap in="SourceGraphic" in2="m" scale="${Math.round(h * .26)}" xChannelSelector="R" yChannelSelector="G"/></filter>`);
+      + `<feDisplacementMap in="SourceGraphic" in2="m" scale="${Math.round(h * .42)}" xChannelSelector="R" yChannelSelector="G"/></filter>`);
   }
   return `url(#${id})`;
 }
@@ -1562,19 +1566,23 @@ function bindTabBar(nav) {
     if (!st) return;
     const th = t(), e = eng(nav);
     e.press = false; e.tL = 0; nav.classList.remove('press');
+    if (!st.moved && th && ev && ev.type === 'pointerup') { // 탭: 손가락 아래 버튼을 직접 고름 (브라우저 click이 엇나가 씹히는 일 방지)
+      const hit = [...nav.querySelectorAll(':scope > button')].find(b => { const r = b.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX <= r.right; });
+      if (hit) { nav._skipUntil = performance.now() + 600; if (hit.getAttribute('aria-pressed') !== 'true') hit.click(); }
+    }
     if (st.moved && th) {
       e.drag = false;
       const bs = [...nav.querySelectorAll(':scope > button')], near = m => bs.reduce((a, b) => Math.abs(b.offsetLeft + b.offsetWidth / 2 - m) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - m) ? b : a);
       const dx = ev && ev.clientX != null ? ev.clientX - st.x0 : 0, nr = nav.getBoundingClientRect();
       // 조금만 밀린 건 끌기가 아니라 탭: 손가락이 놓인 버튼을 고름. 많이 끌었으면 유리 박스가 놓인 자리 기준
       const pick = Math.abs(dx) < 24 && ev && ev.type === 'pointerup' ? near((ev.clientX - nr.left) / (nr.width / nav.offsetWidth)) : near(e.x + e.w / 2);
-      nav._skipClick = true; setTimeout(() => nav._skipClick = false, 0);
+      nav._skipUntil = performance.now() + 600;
       if (pick.getAttribute('aria-pressed') === 'true') { e.tx = th._to.x; e.tw = th._to.w; } else pick.click(); // 손을 뗄 때 비로소 전환
     }
     kick(nav); st = null;
   };
   nav.addEventListener('pointerup', end); nav.addEventListener('pointercancel', end);
-  nav.addEventListener('click', ev => { if (nav._skipClick && ev.isTrusted) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+  nav.addEventListener('click', ev => { if (ev.isTrusted && performance.now() < (nav._skipUntil || 0)) { ev.stopPropagation(); ev.preventDefault(); } }, true);
 }
 // 크기가 바뀌거나(화면 회전·글꼴 도착) 숨었다 나타나면 손잡이 위치 다시 맞춤
 const thumbRO = new ResizeObserver(es => es.forEach(e => placeThumb(e.target, false)));
@@ -1803,7 +1811,7 @@ function renderTotal() {
   });
   axTotal.set(toCandles(pnl, view.tfT).map(b => b.time), view.tfT);
   const todayMode = view.rgT === 'D1';
-  $('chartTotal').hidden = todayMode; $('chartTotal').nextElementSibling.hidden = todayMode; $('chartToday').hidden = !todayMode;
+  $('chartTotal').hidden = todayMode; $('chartTotal').nextElementSibling.style.visibility = todayMode ? 'hidden' : ''; $('chartToday').hidden = !todayMode; // 축 자리는 비워 두어 높이 유지
   if (todayMode) renderToday(); else applyRange(totalChart, dates[dates.length - 1], view.rgT);
 
   const lastS = ser[ser.length - 1];
@@ -1814,7 +1822,7 @@ function renderTotal() {
       ? `<span class="kv">계좌 손익 <b class="${cls(nowPnl)}">${signed(nowPnl)}원</b></span>${tip("총자산 − 넣은 돈. 수수료·환전·환차까지 전부 포함한, 증권사 '투자수익'과 같은 방식입니다. 지수 비교는 '주식 손익'에서 볼 수 있어요.")}`
       : `<span class="kv">주식 손익 <b class="${cls(nowPnl)}">${signed(nowPnl)}원</b></span>${tip('평가손익 + 실현손익 + 배당·이자. 수수료·환전 같은 비용을 뺀 순수한 주식 성적입니다.')}`
     : lastS ? `<span class="kv">평가액 <b>${won(lastS.val)}원</b></span><span class="kv">매입 <b>${won(lastS.cost)}원</b></span>${tip('두 선의 간격이 평가손익입니다.')}` : '';
-  $('totalLegend').hidden = isAcct;
+  $('totalLegend').style.visibility = isAcct ? 'hidden' : '';
   $('totalLegend').innerHTML = isAcct ? '' : isPnl
     ? `<span class="lgl">지수${tip('같은 날 같은 금액으로 지수를 사고, 판 날엔 내가 판 비율만큼 지수도 팔았다면 손익이 얼마였을지 보여줍니다.')}</span>`
       + BENCH.filter(([c]) => bench[c]).map(([code, name, , color]) => `<button type="button" class="tg bench" data-b="${code}" aria-pressed="${!!view.bench[code]}">`
@@ -1825,7 +1833,7 @@ function renderTotal() {
   });
   // 오늘 모드: 손익 캔들/선, 일주월년, 지수 비교는 해당 없음
   ['tmodeSeg', 'tfTotal'].forEach(id => $(id).style.visibility = todayMode ? 'hidden' : '');
-  $('totalLegend').hidden = todayMode || isAcct;
+  $('totalLegend').style.visibility = todayMode || isAcct ? 'hidden' : ''; // 숨겨도 자리는 유지 → 카드 높이 고정
   if (todayMode) {
     const t = LIVE && todayStats();
     $('totalInfo').innerHTML = LIVE
@@ -2294,7 +2302,7 @@ function showTicker(code) {
   S._kdaily = daily; S._kpeakFrom = full ? null : firstTrade;
   axTicker.set(bars.map(b => b.time), view.tfK);
   const kToday = view.rgK === 'D1';
-  $('chartTicker').hidden = kToday; $('chartTicker').nextElementSibling.hidden = kToday; $('chartTickerToday').hidden = !kToday;
+  $('chartTicker').hidden = kToday; $('chartTicker').nextElementSibling.style.visibility = kToday ? 'hidden' : ''; $('chartTickerToday').hidden = !kToday;
   ['kstartSeg', 'tgAvg', 'tgMarks', 'modeSeg', 'tfTicker'].forEach(id => { const el = $(id); if (el) el.style.visibility = kToday ? 'hidden' : ''; });
   if (kToday) renderTickerToday(code, ccy); else applyRange(tickerChart, S._lastShown, view.rgK);
 
