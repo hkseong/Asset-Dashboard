@@ -381,26 +381,32 @@
   }
 
   /* ───────── 리퀴드 글라스 ─────────
-     Apple HIG 기준: 유리는 콘텐츠 위에 떠 있는 '조작 층'(상단 바·아래 탭 바·+ 버튼·말풍선·입력 시트)에만,
-     카드 같은 '콘텐츠 층'은 반투명 일반 재질. 유리 위에 유리를 겹치지 않음. 모서리는 바깥 − 안쪽 여백 = 안쪽 반경 (동심원) */
+     가장자리: 위·왼쪽은 빛이 맺히고 아래·오른쪽은 반사광이 도는 '두께 있는 유리' 테두리 (모든 브라우저)
+     + 크롬 계열에선 SVG 굴절 필터로 가장자리 뒤 배경이 휘어 보임 (사파리는 아직 미지원이라 테두리 빛만)
+     모서리는 바깥 − 안쪽 여백 = 안쪽 반경 (동심원) */
   :root {
-    --r-card: 22px; --r-ctl: 13px; --r-btn: 10px;
-    --card: rgba(255,255,255,.72); --card-edge: rgba(255,255,255,.9);
-    --glass: rgba(255,255,255,.58); --glass-edge: rgba(255,255,255,.75); --glass-hi: rgba(255,255,255,.95);
-    --glass-shadow: 0 10px 36px rgba(30,40,70,.14), 0 2px 6px rgba(30,40,70,.06);
-    --track: rgba(118,124,140,.12); --thumb: rgba(255,255,255,.92);
-    --blob1: #c9dcff; --blob2: #ffd9dd; --blob3: #e3d9ff; --blob4: #d6f3ea;
+    --r-card: 24px; --r-ctl: 14px; --r-btn: 11px;
+    --card: rgba(255,255,255,.5); --card-edge: rgba(255,255,255,.85);
+    --glass: rgba(255,255,255,.22); --glass-strong: rgba(255,255,255,.42);
+    --rim-hi: rgba(255,255,255,.95); --rim-lo: rgba(255,255,255,.45); --rim-glow: rgba(255,255,255,.55);
+    --glass-shadow: 0 10px 30px rgba(30,40,70,.12), 0 2px 6px rgba(30,40,70,.06);
+    --ctl: rgba(255,255,255,.34); --ctl-hover: rgba(255,255,255,.55);
+    --track: rgba(255,255,255,.3); --thumb: rgba(255,255,255,.78);
+    --blob1: #bcd3ff; --blob2: #ffcfd6; --blob3: #ddd0ff; --blob4: #c9f0e2;
+    --ease-spring: cubic-bezier(.3,1.35,.45,1); --ease-out: cubic-bezier(.2,.8,.2,1);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --card: rgba(30,33,40,.68); --card-edge: rgba(255,255,255,.07);
-      --glass: rgba(38,42,52,.55); --glass-edge: rgba(255,255,255,.14); --glass-hi: rgba(255,255,255,.22);
-      --glass-shadow: 0 10px 36px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.3);
-      --track: rgba(255,255,255,.08); --thumb: rgba(255,255,255,.16);
-      --blob1: #1d2c55; --blob2: #3a1d2a; --blob3: #2a2050; --blob4: #13342c;
+      --card: rgba(28,31,38,.5); --card-edge: rgba(255,255,255,.09);
+      --glass: rgba(40,44,54,.3); --glass-strong: rgba(48,52,64,.5);
+      --rim-hi: rgba(255,255,255,.3); --rim-lo: rgba(255,255,255,.1); --rim-glow: rgba(255,255,255,.08);
+      --glass-shadow: 0 10px 30px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.3);
+      --ctl: rgba(255,255,255,.07); --ctl-hover: rgba(255,255,255,.12);
+      --track: rgba(255,255,255,.06); --thumb: rgba(255,255,255,.17);
+      --blob1: #1f3366; --blob2: #4a1f33; --blob3: #33246a; --blob4: #134236;
     }
   }
-  /* 배경: 은은한 색 번짐 (유리가 비칠 거리). 고정 레이어라 스크롤해도 다시 그리지 않음 */
+  /* 배경: 색 번짐 (유리가 비칠 거리). 고정 레이어라 스크롤해도 다시 그리지 않음 */
   body { background: var(--bg); }
   body::before {
     content: ''; position: fixed; inset: -10%; z-index: -1; pointer-events: none;
@@ -408,70 +414,144 @@
       radial-gradient(38% 32% at 12% 8%, var(--blob1), transparent 70%),
       radial-gradient(34% 30% at 92% 18%, var(--blob2), transparent 70%),
       radial-gradient(40% 36% at 78% 88%, var(--blob3), transparent 70%),
-      radial-gradient(36% 30% at 8% 72%, var(--blob4), transparent 70%);
-    filter: blur(20px);
+      radial-gradient(36% 30% at 8% 72%, var(--blob4), transparent 70%),
+      radial-gradient(30% 26% at 50% 45%, var(--blob1), transparent 70%);
+    filter: blur(24px);
   }
-  /* 콘텐츠 층: 반투명 카드 + 위쪽 가장자리 빛 */
+  /* 콘텐츠 층: 반투명 카드 + 두께 있는 테두리 빛 */
   section {
     background: var(--card); border-radius: var(--r-card);
-    box-shadow: inset 0 1px 0 var(--card-edge), 0 1px 2px rgba(30,40,70,.04), 0 6px 24px rgba(30,40,70,.05);
+    -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+    box-shadow: inset 1px 1px 0 var(--card-edge), inset -1px -1px 0 var(--rim-lo), 0 1px 2px rgba(30,40,70,.04), 0 8px 28px rgba(30,40,70,.06);
   }
-  .cash div, .mcards div { border-radius: var(--r-ctl); background: var(--track); }
 
-  /* 조작 층 유리 */
-  .glass, .topbar::before, .pagenav, #fab, .infotip, dialog {
-    background: var(--glass);
-    -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
-    box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+  /* 유리 재질 공통: 테두리 위·왼쪽 빛, 아래·오른쪽 반사, 안쪽 은은한 광택 */
+  .topbar::before, .pagenav, #fab, .infotip, dialog, .seg, .seg .thumb, .chips button, .legend .tg, select.tfsel, .msort,
+  .lockbtn, .more, .statsmore, .cash div, .mcards div, thead tr, .mgrp, #liveBtn, .icon-btn#aliasBtn {
+    box-shadow: inset 1px 1px 0 var(--rim-hi), inset -1px -1px 0 var(--rim-lo), inset 0 0 14px var(--rim-glow), var(--glass-shadow);
   }
-  /* 상단 바: 위에 떠서 따라오는 유리 막대 */
-  /* 유리는 ::before에 그림 (바 자체에 backdrop-filter를 주면 안의 고정 위치 탭 바·+ 버튼이 바 기준으로 붙어버림) */
+  /* 떠 있는 조작 층: 진짜 배경 흐림 */
+  .topbar::before, .pagenav, #fab, .infotip, dialog {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(14px) saturate(190%) brightness(1.04); backdrop-filter: blur(14px) saturate(190%) brightness(1.04);
+  }
+  /* 크롬 계열: 가장자리 굴절 (뒤 배경이 테두리에서 휘어 보임) */
+  html.lens .topbar::before, html.lens .pagenav, html.lens #fab {
+    backdrop-filter: blur(5px) saturate(190%) brightness(1.04) var(--lens,);
+  }
+  /* 유리 위 밝은 하이라이트 띠 (빛이 휘어 맺힌 느낌) */
+  .topbar::after, .pagenav::after, #fab::after, dialog::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(150deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 34%, rgba(255,255,255,0) 70%, rgba(255,255,255,.18) 100%);
+    mix-blend-mode: soft-light;
+  }
+  /* 상단 바: 유리는 ::before에 (바 자체에 backdrop-filter를 주면 안의 고정 위치 탭 바·+ 버튼이 바에 붙어버림) */
   .topbar {
     position: sticky; top: max(10px, env(safe-area-inset-top, 0px)); z-index: 25;
-    padding: 8px 8px 8px 12px; border-radius: 20px; margin-bottom: 16px;
+    padding: 8px 8px 8px 12px; border-radius: 22px; margin-bottom: 16px;
   }
   .topbar::before { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; }
-  .topbar .seg { background: transparent; }
-  .lockbtn { background: var(--track); border-radius: var(--r-btn); }
-  /* 세그먼트: 옅은 홈 + 빛나는 손잡이 */
-  .seg { background: var(--track); border-radius: var(--r-ctl); }
-  .seg button { border-radius: var(--r-btn); transition: background .2s, color .2s, box-shadow .2s; }
-  .seg button[aria-pressed="true"] {
-    background: var(--thumb);
-    box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 3px rgba(30,40,70,.12), 0 4px 12px rgba(30,40,70,.06);
+  .topbar::after { z-index: -1; }
+
+  /* 버튼 묶음: 유리 홈 + 미끄러지는 유리 손잡이 */
+  .seg { background: var(--track); border-radius: var(--r-ctl); isolation: isolate; }
+  div.seg { position: relative; }
+  @media (min-width: 561px) { nav.seg { position: relative; } }
+  .seg button { position: relative; z-index: 1; background: transparent !important; box-shadow: none !important; border-radius: var(--r-btn);
+    transition: color .25s var(--ease-out), transform .2s var(--ease-out); }
+  .seg button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+  .seg button:active { transform: scale(.94); }
+  .seg .thumb {
+    position: absolute; z-index: 0; top: 3px; left: 0; height: calc(100% - 6px); width: 0; border-radius: var(--r-btn);
+    background: var(--thumb); pointer-events: none; opacity: 0;
+    transition: transform .42s var(--ease-spring), width .42s var(--ease-spring), opacity .2s;
   }
-  select.tfsel, .msort { background-color: var(--track); border: 0; border-radius: var(--r-btn); }
-  .chips button { border-color: transparent; background: var(--track); }
-  .chips.closed button { background: transparent; border-color: var(--line); }
-  .legend .tg { border-color: transparent; background: var(--track); }
+  .seg .thumb.on { opacity: 1; }
+  .seg .thumb.nt { transition: none; }
+  .seg .thumb.squish { animation: squish .42s var(--ease-out); }
+  @keyframes squish { 0% { scale: 1 1; } 35% { scale: 1.08 .86; } 70% { scale: .98 1.04; } 100% { scale: 1 1; } }
+  .seg button[aria-pressed="true"] { background: transparent; }
+
+  /* 칩·토글·선택칸·작은 버튼: 유리 알약 */
+  .chips button, .legend .tg, select.tfsel, .msort, .lockbtn, .more, .statsmore, #liveBtn {
+    background-color: var(--ctl); border: 0; transition: background-color .25s, color .25s, transform .2s var(--ease-out), box-shadow .25s;
+  }
+  .chips button:hover, .legend .tg:hover, .lockbtn:hover, .more:hover { background-color: var(--ctl-hover); }
+  .chips button:active, .legend .tg:active, .lockbtn:active, .more:active, .statsmore:active, #fab:active, .primary:active { transform: scale(.94); }
+  .chips button[aria-pressed="true"] { background-color: color-mix(in srgb, var(--ink) 86%, transparent); color: var(--panel);
+    box-shadow: inset 1px 1px 0 rgba(255,255,255,.35), inset -1px -1px 0 rgba(255,255,255,.12), 0 6px 16px rgba(30,40,70,.2); }
+  .chips.closed button { background-color: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+  .legend .tg[aria-pressed="false"] { box-shadow: none; background-color: transparent; }
+  .lockbtn { border-radius: var(--r-btn); }
+  .statsmore { border-radius: 999px; padding: 4px 12px !important; }
+  #liveBtn { border-radius: 999px; width: 24px; height: 24px; display: inline-grid; place-items: center; padding: 0; font-size: 13px; }
+  #liveBtn.spin { animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .cash div, .mcards div { border-radius: var(--r-ctl); background: var(--ctl); }
+  /* 표 제목 줄: 유리 막대 */
+  thead tr { background: var(--ctl); }
+  thead th { border-bottom: 0; padding-top: 9px; padding-bottom: 9px; }
+  thead th:first-child { border-radius: var(--r-ctl) 0 0 var(--r-ctl); } thead th:last-child { border-radius: 0 var(--r-ctl) var(--r-ctl) 0; }
+  table { border-collapse: separate; border-spacing: 0; }
+  thead tr { border-radius: var(--r-ctl); }
+  .mgrp { background: var(--ctl); border-radius: var(--r-ctl); }
+  tr.grp td { background: var(--ctl); }
+  tbody tr { transition: background-color .2s; }
+  tbody tr:hover td { background: color-mix(in srgb, var(--ctl) 60%, transparent); }
+
   /* 아래 탭 바·+ 버튼 (폰) */
   @media (max-width: 560px) {
     .topbar { margin-left: -6px; margin-right: -6px; }
-    .pagenav { background: var(--glass); }
-    .pagenav button[aria-pressed="true"] { background: var(--track); box-shadow: none; color: var(--ink); }
-    #fab { background: color-mix(in srgb, var(--ink) 82%, transparent); color: var(--panel);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.12), var(--glass-shadow); }
+    .pagenav { transition: transform .35s var(--ease-out); }
+    .pagenav.mini { transform: translateX(-50%) translateY(6px) scale(.86); }
+    #fab { background: color-mix(in srgb, var(--ink) 78%, transparent); color: var(--panel); transition: transform .35s var(--ease-out); }
+    #fab.mini { transform: translateY(6px) scale(.86); }
   }
-  @media (min-width: 561px) { #fab { background: var(--track); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; } }
-  /* 말풍선·입력 시트도 유리 (글씨는 진하게) */
-  .infotip { color: var(--ink); border-radius: 14px; }
-  dialog { border-radius: 26px; }
-  dialog::backdrop { background: rgba(10,14,24,.28); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-  @media (max-width: 560px) { dialog { border-radius: 26px 26px 0 0; } }
-  .primary { border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 6px 18px rgba(30,40,70,.18); }
-  .tip { border-radius: 12px; }
+  @media (min-width: 561px) { #fab { background-color: var(--ctl); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  #fab { position: relative; }
+  @media (max-width: 560px) { #fab { position: fixed; } }
+  /* 말풍선·입력 시트 */
+  .infotip { color: var(--ink); border-radius: 16px; background: var(--glass-strong); animation: tipIn .22s var(--ease-spring); transform-origin: top center; }
+  @keyframes tipIn { from { opacity: 0; transform: scale(.92) translateY(-4px); } to { opacity: 1; transform: none; } }
+  dialog { border-radius: 28px; background: var(--glass-strong); }
+  dialog[open] { animation: sheetIn .42s var(--ease-spring); }
+  @keyframes sheetIn { from { opacity: 0; transform: translateY(24px) scale(.97); } to { opacity: 1; transform: none; } }
+  dialog::backdrop { background: rgba(10,14,24,.22); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fadeIn .3s ease; }
+  @media (max-width: 560px) {
+    dialog { border-radius: 28px 28px 0 0; }
+    dialog[open] { animation: sheetUp .45s var(--ease-out); }
+    @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+  }
+  .sheet input, .sheet select, .sheet textarea { background: var(--ctl); border-color: transparent;
+    box-shadow: inset 1px 1px 0 var(--rim-lo), inset -1px -1px 0 var(--rim-hi); }
+  .primary { border-radius: 16px; box-shadow: inset 1px 1px 0 rgba(255,255,255,.3), 0 8px 20px rgba(30,40,70,.2); transition: transform .2s var(--ease-out), opacity .2s; }
+  .tip { border-radius: 12px; animation: tipIn .18s var(--ease-out); }
   .recent .it button { flex: none; white-space: nowrap; }
   input[type="text"], input[type="number"], input[type="date"], input[type="time"], select, textarea { border-radius: 12px; }
 
-  /* 접근성: '투명도 줄이기'면 불투명, '대비 높이기'면 테두리 진하게 */
+  /* 전환 효과 */
+  .flash { animation: flash .5s ease; }
+  @keyframes flash { from { opacity: .55; } to { opacity: 1; } }
+  .swapin { animation: rise .45s var(--ease-out) both; }
+  .donut circle.seg { transition: stroke-dasharray .8s var(--ease-out), stroke-dashoffset .8s var(--ease-out), stroke-width .2s; }
+  .mchart rect.bar { transform-box: fill-box; animation: barGrow .6s var(--ease-spring) both; }
+  .mchart rect.bar.pos { transform-origin: 50% 100%; } .mchart rect.bar.neg { transform-origin: 50% 0%; }
+  @keyframes barGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  .chips button, .mrow, tbody tr { -webkit-tap-highlight-color: transparent; }
+
+  /* 접근성: '투명도 줄이기'면 불투명, '대비 높이기'면 테두리 진하게, '동작 줄이기'면 움직임 없음 */
   @media (prefers-reduced-transparency: reduce) {
     body::before { display: none; }
-    section, .glass, .topbar::before, .pagenav, .infotip, dialog { background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    section, .topbar::before, .pagenav, .infotip, dialog { background: var(--panel) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+    .topbar::after, .pagenav::after, #fab::after, dialog::after { display: none; }
   }
   @media (prefers-contrast: more) {
-    section, .topbar::before, .pagenav, .infotip, dialog { box-shadow: inset 0 0 0 1px var(--sub); }
+    section, .topbar::before, .pagenav, .infotip, dialog, .seg, .chips button { box-shadow: inset 0 0 0 1px var(--sub) !important; }
   }
-  @media (prefers-reduced-motion: reduce) { .seg button { transition: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .seg .thumb, .seg button, .donut circle.seg { transition: none !important; }
+    .seg .thumb.squish, .mchart rect.bar, .flash, .swapin, dialog[open], .infotip { animation: none !important; }
+  }
 
   /* ───────── 로딩 실루엣 ─────────
      곧 나올 화면과 같은 배치의 뼈대. 앱 아이콘이 두근두근, 빛이 스치고, 차트 선이 그려지다가 데이터가 오면 카드가 차례로 떠오름 */
@@ -548,6 +628,7 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="lensDefs"></defs></svg>
 <main>
   <!-- 로딩 실루엣: 실제 화면과 같은 배치. 데이터가 오면 사라짐 -->
   <div id="skel" aria-busy="true" aria-label="불러오는 중">
@@ -800,7 +881,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.20 22:45'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.20 22:54'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -1230,12 +1311,143 @@ $('statsMore').onclick = () => {
 };
 
 function seg(el, items, current, onPick) {
+  const t = el.querySelector(':scope > .thumb'); // 손잡이는 살려 둬야 다음 선택 때 미끄러져 감
   el.innerHTML = items.map(([k, lb]) => `<button type="button" data-k="${k}" aria-pressed="${k === current}">${lb}</button>`).join('');
+  if (t) el.prepend(t);
+  placeThumb(el, false);
   el.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (b.getAttribute('aria-pressed') === 'true') return;
     el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); // 선택 표시 즉시 갱신
+    placeThumb(el, true);
     onPick(b.dataset.k);
   });
 }
+
+// ───────── 움직임 ─────────
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 버튼 묶음의 유리 손잡이: 고른 버튼 아래로 스프링처럼 미끄러지고, 도착할 때 살짝 찌그러졌다 돌아옴
+function placeThumb(el, anim) {
+  let t = el.querySelector(':scope > .thumb');
+  if (!t) { t = document.createElement('span'); t.className = 'thumb nt'; t.setAttribute('aria-hidden', 'true'); el.prepend(t); }
+  const b = el.querySelector(':scope > button[aria-pressed="true"]');
+  if (!b || !b.offsetWidth) { t.classList.remove('on'); return; }
+  const first = !t.classList.contains('on');
+  t.classList.toggle('nt', !anim || first);
+  t.style.width = b.offsetWidth + 'px'; t.style.height = b.offsetHeight + 'px';
+  t.style.top = b.offsetTop + 'px'; t.style.transform = `translateX(${b.offsetLeft}px)`;
+  t.classList.add('on');
+  if (anim && !first && !calm()) { t.classList.remove('squish'); void t.offsetWidth; t.classList.add('squish'); }
+}
+// 크기가 바뀌거나(화면 회전·글꼴 도착) 숨었다 나타나면 손잡이 위치 다시 맞춤
+const thumbRO = new ResizeObserver(es => es.forEach(e => placeThumb(e.target, false)));
+document.querySelectorAll('div.seg, nav.seg').forEach(el => thumbRO.observe(el));
+document.fonts && document.fonts.ready.then(() => document.querySelectorAll('div.seg, nav.seg').forEach(el => placeThumb(el, false)));
+// 유리 가장자리 굴절 (크롬 계열만: 사파리는 backdrop-filter 안의 SVG 필터를 아직 지원 안 함)
+// 요소 크기에 맞춘 '변위 지도'를 만들어, 가장자리로 갈수록 뒤 배경을 안쪽에서 끌어와 렌즈처럼 휘게 함
+const LENS_OK = /Chrome\//.test(navigator.userAgent) && !/Mobile\/\w+ Safari/.test(navigator.userAgent) && !matchMedia('(prefers-reduced-transparency: reduce)').matches;
+function lensMap(w, h, r, band) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(w, h), d = img.data;
+  const hx = w / 2, hy = h / 2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const px = x + .5 - hx, py = y + .5 - hy, qx = Math.abs(px) - (hx - r), qy = Math.abs(py) - (hy - r);
+    const ox = Math.max(qx, 0), oy = Math.max(qy, 0), out = Math.hypot(ox, oy);
+    const dist = -(out + Math.min(Math.max(qx, qy), 0) - r); // 가장자리까지 안쪽 거리
+    let nx = 0, ny = 0;
+    if (qx > 0 && qy > 0) { nx = ox / out * Math.sign(px); ny = oy / out * Math.sign(py); }
+    else if (qx > qy) nx = Math.sign(px); else ny = Math.sign(py);
+    const m = dist < band ? Math.pow(1 - Math.max(dist, 0) / band, 2) : 0;
+    const i = (y * w + x) * 4;
+    d[i] = 128 - nx * 127 * m; d[i + 1] = 128 - ny * 127 * m; d[i + 2] = 128; d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return cv.toDataURL();
+}
+function buildLens() {
+  if (!LENS_OK) return;
+  const host = $('lensDefs');
+  const targets = [[document.querySelector('#app .topbar'), 'lgTop'], [$('pageSeg'), 'lgNav'], [$('fab'), 'lgFab']];
+  let html = '';
+  targets.forEach(([el, id]) => {
+    if (!el || !el.offsetWidth || getComputedStyle(el).position === 'static' && id !== 'lgTop') { el && el.style.removeProperty('--lens'); return; }
+    const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight);
+    const r = Math.min(parseFloat(getComputedStyle(id === 'lgTop' ? el : el).borderTopLeftRadius) || 20, h / 2, w / 2);
+    html += `<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">`
+      + `<feImage href="${lensMap(w, h, r, Math.min(18, h / 2.5))}" x="0" y="0" width="${w}" height="${h}" result="m"/>`
+      + `<feDisplacementMap in="SourceGraphic" in2="m" scale="${Math.min(46, h * .8)}" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+    el.style.setProperty('--lens', `url(#${id})`);
+  });
+  host.innerHTML = html;
+  document.documentElement.classList.add('lens');
+}
+let lensT; addEventListener('resize', () => { clearTimeout(lensT); lensT = setTimeout(buildLens, 200); });
+
+// 내용이 바뀐 자리를 부드럽게 다시 떠오르게
+function pulse(el, cls = 'flash') {
+  if (!el || calm()) return;
+  el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  el.addEventListener('animationend', () => el.classList.remove(cls), { once: true });
+}
+// 숫자는 이전 값에서 새 값까지 빠르게 굴러가며 바뀜 (계좌·기준을 바꾸거나 시세가 갱신될 때)
+// 영역 안의 숫자 글자를 자리별로 기억해 두고, 같은 자리 숫자가 달라졌으면 그 사이를 세며 올라가거나 내려감
+const ROLL = new Map(), ROLLING = new WeakSet();
+const NUM_RE = /[+-]?\d[\d,]*(?:\.\d+)?/g;
+const tokOf = m => ({ v: parseFloat(m.replace(/,/g, '')), dec: (m.split('.')[1] || '').length, comma: m.includes(','), signed: /^[+-]/.test(m) });
+const tokFmt = (t, x) => {
+  let a = Math.abs(x).toFixed(t.dec);
+  if (t.comma) { const [i, f] = a.split('.'); a = i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (f ? '.' + f : ''); }
+  return (x < 0 && +a !== 0 ? '-' : t.signed && x > 0 ? '+' : '') + a;
+};
+function rollNums(root, key) {
+  if (!root) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), jobs = [];
+  let n, idx = 0;
+  while ((n = w.nextNode())) {
+    const txt = n.nodeValue;
+    if (!/\d/.test(txt) || /[/:]/.test(txt)) continue; // 날짜·시각은 굴리지 않음
+    const k = key + ':' + idx++;
+    if (ROLLING.has(n)) continue; // 굴러가는 중인 글자는 그대로 둠
+    const parts = txt.split(NUM_RE), toks = (txt.match(NUM_RE) || []).map(tokOf);
+    const shape = parts.join('|'), prev = ROLL.get(k);
+    ROLL.set(k, { shape, toks });
+    if (!prev || prev.shape !== shape || calm() || document.hidden || toks.every((t, i) => t.v === prev.toks[i].v)) continue;
+    jobs.push({ n, parts, toks, from: prev.toks.map(t => t.v), txt });
+  }
+  if (!jobs.length) return;
+  jobs.forEach(j => ROLLING.add(j.n));
+  const t0 = performance.now(), dur = 900;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4); // 처음엔 빠르게, 끝에서 천천히 멈춤
+    jobs.forEach(j => {
+      j.n.nodeValue = k === 1 ? j.txt : j.parts.map((p, i) => i < j.toks.length ? p + tokFmt(j.toks[i], j.from[i] + (j.toks[i].v - j.from[i]) * e) : p).join('');
+    });
+    if (k < 1) requestAnimationFrame(step); else jobs.forEach(j => ROLLING.delete(j.n));
+  };
+  requestAnimationFrame(step);
+}
+// 차트 선·캔들도 이전 모양에서 새 모양으로 변해 감 (계좌를 바꿀 때: 날짜 축이 같아서 같은 날짜끼리 이어 줌)
+let MORPH = false;
+function setSeries(se, data) {
+  const prev = se._prev; se._prev = data;
+  cancelAnimationFrame(se._raf);
+  if (!MORPH || !prev || !prev.length || !data.length || calm() || document.hidden) { se.setData(data); return; }
+  const keys = data.some(p => p.open != null) ? ['open', 'high', 'low', 'close'] : ['value'];
+  const pm = new Map(prev.map(p => [p.time, p]));
+  const from = data.map(p => { const q = pm.get(p.time); return q && keys.every(k => q[k] != null && p[k] != null) ? q : null; });
+  if (!from.some(Boolean)) { se.setData(data); return; }
+  const t0 = performance.now(), dur = 700;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    se.setData(k === 1 ? data : data.map((p, i) => {
+      const q = from[i]; if (!q) return p;
+      const o = { ...p }; keys.forEach(kk => o[kk] = q[kk] + (p[kk] - q[kk]) * e); return o;
+    }));
+    if (k < 1) se._raf = requestAnimationFrame(step);
+  };
+  se._raf = requestAnimationFrame(step);
+}
+const ROLL_AREAS = ['secHero', 'totalInfo', 'tinfo', 'donut', 'cashTotal', 'cash', 'mCards', 'mAvg', 'todayInfo'];
+const rollAll = () => ROLL_AREAS.forEach(id => rollNums($(id), id));
 
 let chartsReady = false;
 function createCharts() {
@@ -1273,7 +1485,7 @@ function createCharts() {
 function renderAll() {
   if (!S.filters.includes(view.f)) view.f = '전체';
   const narrow = matchMedia('(max-width: 560px)').matches; // 폰에선 계좌 이름 짧게
-  seg($('acctSeg'), S.filters.map(f => [f, f === '종합' ? (narrow ? '종합' : '종합(해외)') : f]), view.f, f => { view.f = f; view.code = null; saveView(); renderAll(); });
+  seg($('acctSeg'), S.filters.map(f => [f, f === '종합' ? (narrow ? '종합' : '종합(해외)') : f]), view.f, f => { view.f = f; view.code = null; saveView(); MORPH = true; try { renderAll(); } finally { MORPH = false; } });
   const v = S.views[view.f];
 
   const pl = v.val - v.cost;
@@ -1296,7 +1508,7 @@ function renderAll() {
   renderDonut();
   renderHoldTab();
   if (!view.code || ![...v.holdings, ...v.closed].some(h => h.code === view.code)) view.code = (v.holdings[0] || v.closed[0])?.code;
-  seg($('modeSeg'), [['candle', '캔들'], ['line', '선']], view.mode, m => { view.mode = m; saveView(); showTicker(view.code); });
+  seg($('modeSeg'), [['candle', '캔들'], ['line', '선']], view.mode, m => { view.mode = m; saveView(); showTicker(view.code); pulse($('chartTicker')); });
   tfSel($('tfTicker'), view.tfK, tf => { view.tfK = tf; saveView(); showTicker(view.code); });
   seg($('rgTicker'), rangeItems(), view.rgK, k => {
     const wasToday = view.rgK === 'D1'; view.rgK = k; saveView();
@@ -1313,11 +1525,12 @@ function renderAll() {
   const what = ls ? ((/\(([^)]+)\)/.exec(ls[3]) || [])[1] || `${ls[1]} ${ls[3]}`).replace(' (재처리)', '') : '';
   $('lastSms').textContent = ls ? `최근 문자 ${ls[0].slice(5, 16).replace('-', '/')} · ${ls[2] ? ls[2] + ' ' : ''}${what}` : '';
   const ver = RAW && RAW.version || {};
+  rollAll();
   $('foot').innerHTML = `<span>화면 ${BUILD}</span><span>서버 ${esc(ver.code || '구버전')}</span><span>시드 ${esc(ver.seed || '-')}</span>`;
 }
 
 function renderTotal() {
-  seg($('tmodeSeg'), [['acct', '계좌 손익'], ['pnl', '주식 손익'], ['line', '평가액']], view.tmode, m => { view.tmode = m; saveView(); renderTotal(); });
+  seg($('tmodeSeg'), [['acct', '계좌 손익'], ['pnl', '주식 손익'], ['line', '평가액']], view.tmode, m => { view.tmode = m; saveView(); renderTotal(); pulse($('chartTotal')); rollAll(); });
   tfSel($('tfTotal'), view.tfT, tf => { view.tfT = tf; saveView(); renderTotal(); });
   seg($('rgTotal'), rangeItems(), view.rgT, k => { view.rgT = k; saveView(); renderTotal(); });
   const ser = S.views[view.f].series.filter(s => s.val > 0 || s.cost > 0 || s.realized);
@@ -1334,9 +1547,9 @@ function renderTotal() {
     const base = isAcct ? (s.cashK || 0) - (s.pr || 0) : s.realized - s.cost + (s.inc || 0);
     return { time: s.time, open: s.o + base, high: s.hi + base, low: s.lo + base, close: s.val + base };
   });
-  sPnl.setData(toCandles(pnl, view.tfT));
-  sVal.setData(toPeriodEnd(ser.map(s => ({ time: s.time, value: s.val })), view.tfT, dates));
-  sCost.setData(toPeriodEnd(ser.map(s => ({ time: s.time, value: s.cost })), view.tfT, dates));
+  setSeries(sPnl, toCandles(pnl, view.tfT));
+  setSeries(sVal, toPeriodEnd(ser.map(s => ({ time: s.time, value: s.val })), view.tfT, dates));
+  setSeries(sCost, toPeriodEnd(ser.map(s => ({ time: s.time, value: s.cost })), view.tfT, dates));
 
   const bench = S.views[view.f].bench || {};
   const benchNow = {};
@@ -1344,7 +1557,7 @@ function renderTotal() {
     const on = view.tmode === 'pnl' && !!view.bench[code] && !!bench[code]; // 지수 비교는 주식 손익과 같은 기준이라 거기서만
     benchSeries[code].applyOptions({ visible: on });
     const pts = (bench[code] || []).filter(p => p.time >= (dates[0] || ''));
-    benchSeries[code].setData(on ? toPeriodEnd(pts, view.tfT, dates) : []);
+    setSeries(benchSeries[code], on ? toPeriodEnd(pts, view.tfT, dates) : []);
     const lastPt = [...pts].reverse().find(p => p.value != null);
     if (lastPt) benchNow[code] = lastPt.value;
   });
@@ -1470,7 +1683,7 @@ function placePeakPin() {
 let pinRaf = 0;
 
 function renderHoldTab() {
-  seg($('holdTab'), [['hold', '보유 종목'], ['real', '실현 손익']], view.holdTab, k => { view.holdTab = k; saveView(); renderHoldTab(); });
+  seg($('holdTab'), [['hold', '보유 종목'], ['real', '실현 손익']], view.holdTab, k => { view.holdTab = k; saveView(); renderHoldTab(); pulse($(k === 'real' ? 'realWrap' : 'holdWrap'), 'swapin'); });
   const real = view.holdTab === 'real';
   $('holdWrap').hidden = real; $('pieSeg').hidden = real; $('realWrap').hidden = !real; $('realInfo').hidden = !real;
   if (!real) return;
@@ -1562,7 +1775,8 @@ function renderMonthly() {
   const zeroY = hasNeg ? padT + (H - padT - padB) / 2 : H - padB;
   const scale = (hasNeg ? (H - padT - padB) / 2 : H - padT - padB) / mx;
   const gw = (W - padL - padR) / M.length, bw = Math.min(16, gw * 0.32);
-  const bar = (x, val, color) => { const hgt = Math.abs(val) * scale, y = val >= 0 ? zeroY - hgt : zeroY; return `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(hgt, 0.5)}" rx="2" fill="${color}"></rect>`; };
+  const grow = renderMonthly._key !== view.f; renderMonthly._key = view.f; // 들어올 때·계좌 바꿀 때만 막대가 자라남
+  const bar = (x, val, color) => { const hgt = Math.abs(val) * scale, y = val >= 0 ? zeroY - hgt : zeroY; return `<rect${grow ? ` class="bar ${val >= 0 ? 'pos' : 'neg'}"` : ''} x="${x}" y="${y}" width="${bw}" height="${Math.max(hgt, 0.5)}" rx="2" fill="${color}"></rect>`; };
   let svg = `<line x1="0" x2="${W}" y1="${zeroY}" y2="${zeroY}" stroke="${css('--line')}"></line>`;
   M.forEach((x, i) => {
     const cx = padL + gw * i + gw / 2;
@@ -1600,7 +1814,7 @@ function renderPage() {
   seg($('pageSeg'), [
     ['dash', ic('<path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/>') + '<span>대시보드</span>'],
     ['month', ic('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>') + '<span>월간</span>'],
-  ], view.page || 'dash', k => { view.page = k; saveView(); renderPage(); window.scrollTo({ top: 0 }); });
+  ], view.page || 'dash', k => { view.page = k; saveView(); renderMonthly._key = null; renderPage(); window.scrollTo({ top: 0 }); document.querySelectorAll(k === 'month' ? '#pageMonth > section' : '.dash > section').forEach((x, i) => { x.style.animationDelay = i * 50 + 'ms'; pulse(x, 'swapin'); }); });
   const month = view.page === 'month';
   $('pageDash').hidden = month; $('pageMonth').hidden = !month;
   if (month) renderMonthly();
@@ -1702,7 +1916,7 @@ function renderTable() {
 
 // ───────── 비중 도넛 ─────────
 function renderDonut() {
-  seg($('pieSeg'), [['code', '종목'], ['acct', '계좌'], ['region', '국내·해외']], view.pie, k => { view.pie = k; saveView(); renderDonut(); renderTable(); });
+  seg($('pieSeg'), [['code', '종목'], ['acct', '계좌'], ['region', '국내·해외']], view.pie, k => { view.pie = k; saveView(); renderDonut(); renderTable(); rollAll(); });
   const v = S.views[view.f];
   let items;
   if (view.pie === 'acct') items = Object.entries(v.byAcct).map(([a, val]) => ({ name: a === '종합' ? '종합(해외)' : a, val }));
@@ -1722,12 +1936,15 @@ function renderDonut() {
   }
   const R = 70, C = 2 * Math.PI * R;
   let acc = 0;
+  const prevArc = renderDonut._arc || {}, nextArc = {}; // 조각이 이전 크기·위치에서 새 크기로 자라듯 바뀜
   const arcs = slices.map((s, i) => {
     const len = total ? s.val / total * C : 0;
     const color = s.etc ? css('--sub') : PALETTE[i % PALETTE.length];
     s.color = color;
-    const el = `<circle class="seg" data-i="${i}" r="${R}" cx="100" cy="100" fill="none" stroke="${color}" stroke-width="26"
-      stroke-dasharray="${Math.max(len - 1.5, 0)} ${C}" stroke-dashoffset="${-acc}" transform="rotate(-90 100 100)"></circle>`;
+    const to = { len: Math.max(len - 1.5, 0), off: -acc }, from = prevArc[s.name] || { len: 0, off: -acc };
+    nextArc[s.name] = to;
+    const el = `<circle class="seg" data-i="${i}" data-len="${to.len}" data-off="${to.off}" r="${R}" cx="100" cy="100" fill="none" stroke="${color}" stroke-width="26"
+      style="stroke-dasharray:${from.len} ${C};stroke-dashoffset:${from.off}" transform="rotate(-90 100 100)"></circle>`;
     acc += len; return el;
   }).join('');
   $('donut').innerHTML = `
@@ -1742,8 +1959,11 @@ function renderDonut() {
     </div>
     <div class="tip" id="donutTip" hidden></div>`;
 
-  // 조각 위에 올리면(폰은 탭하면) 종목·비중·금액 팝업
+  renderDonut._arc = nextArc;
   const svg = $('donut').querySelector('svg'), tip = $('donutTip'), box = $('donut');
+  svg.getBoundingClientRect(); // 시작 상태를 먼저 그린 뒤 목표로 넘김 → 전환 효과
+  svg.querySelectorAll('circle.seg').forEach(c => { c.style.strokeDasharray = `${c.dataset.len} ${C}`; c.style.strokeDashoffset = c.dataset.off; });
+  // 조각 위에 올리면(폰은 탭하면) 종목·비중·금액 팝업
   const show = ev => {
     const c = ev.target.closest('circle.seg');
     svg.querySelectorAll('circle.seg').forEach(x => x.classList.toggle('on', x === c));
@@ -1770,7 +1990,7 @@ function renderChips() {
   $('closedToggle').setAttribute('aria-expanded', view.showClosed);
   $('chipsClosed').hidden = !view.showClosed;
   $('chipsClosed').innerHTML = v.closed.map(chip).join('');
-  document.querySelectorAll('#chipsHeld button, #chipsClosed button').forEach(b => b.onclick = () => showTicker(b.dataset.code));
+  document.querySelectorAll('#chipsHeld button, #chipsClosed button').forEach(b => b.onclick = () => { if (b.dataset.code === view.code) return; showTicker(b.dataset.code); pulse($('chartTicker')); });
   const on = document.querySelector('#chipsHeld [aria-pressed="true"], #chipsClosed [aria-pressed="true"]');
   // 선택된 칩이 보이게 칩 줄만 가로로 스크롤 (scrollIntoView는 페이지까지 세로로 움직여서 안 씀)
   if (on) { const row = on.parentElement; const l = on.offsetLeft - row.offsetLeft, r = l + on.offsetWidth;
@@ -2487,6 +2707,7 @@ async function load(pin, remember) {
     if (!chartsReady) createCharts();
     renderAll();
     window.scrollTo(0, 0);
+    requestAnimationFrame(buildLens);
     liveFetch();
   } catch (e) {
     booting(false);
