@@ -997,7 +997,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.21 01:15'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.21 01:17'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -1612,16 +1612,29 @@ function bindTabBar(nav) {
     st = { x0: ev.clientX, id: ev.pointerId, moved: false, base: e.x };
     const hit = [...nav.querySelectorAll(':scope > button')].find(b => { const r = b.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX <= r.right; });
     if (hit && hit.getAttribute('aria-pressed') !== 'true') { e.tx = st.base = hit.offsetLeft; e.tw = hit.offsetWidth; } // 다른 항목을 누르면 박스가 바로 그쪽으로 따라옴
+    st.baseC = st.base + e.tw / 2;
     e.press = true; e.tL = 1; nav.classList.add('press'); setActive(nav, true); kick(nav); // 꾹 누르면 렌즈가 떠오름
   });
+  // 끄는 동안 박스 너비: 지금 지나는 두 항목의 너비 사이를 위치에 따라 부드럽게 오감 → 항목 위에 오면 그 항목 크기와 같아짐
+  const widthAt = c => {
+    const bs = [...nav.querySelectorAll(':scope > button')], m = bs.map(b => b.offsetLeft + b.offsetWidth / 2);
+    if (c <= m[0]) return bs[0].offsetWidth;
+    for (let i = 0; i < bs.length - 1; i++) if (c <= m[i + 1]) {
+      const f = (c - m[i]) / (m[i + 1] - m[i]), k = f * f * (3 - 2 * f);
+      return bs[i].offsetWidth + (bs[i + 1].offsetWidth - bs[i].offsetWidth) * k;
+    }
+    return bs[bs.length - 1].offsetWidth;
+  };
   nav.addEventListener('pointermove', ev => {
     if (!st || ev.pointerId !== st.id) return;
     const dx = ev.clientX - st.x0;
     if (!st.moved && Math.abs(dx) < 10) return;
     const th = t(), e = eng(nav);
     if (!st.moved) { st.moved = true; e.drag = true; try { nav.setPointerCapture(ev.pointerId); } catch (_) {} }
-    const lo = th._lo, hi = th._hiR - e.tw;
-    let x = st.base + dx; if (x < lo) x = lo - Math.sqrt(lo - x) * 2.2; if (x > hi) x = hi + Math.sqrt(x - hi) * 2.2; // 끝에선 고무줄처럼 버팀
+    const c = st.baseC + dx, w = widthAt(c);
+    const lo = th._lo, hi = th._hiR - w;
+    e.tw = w;
+    let x = c - w / 2; if (x < lo) x = lo - Math.sqrt(lo - x) * 2.2; if (x > hi) x = hi + Math.sqrt(x - hi) * 2.2; // 끝에선 고무줄처럼 버팀
     e.tx = x; kick(nav);
   });
   const end = ev => {
