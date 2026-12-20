@@ -313,6 +313,15 @@
   .legend .lgl { display: inline-flex; align-items: center; margin-right: 2px; flex: none; }
   /* 지수 비교 줄: 항상 한 줄 (넘치면 옆으로 밀어서 봄) */
   #totalLegend, #tickerLegend { min-height: 32px; }
+  #tickerLegend { position: relative; }
+  /* '오늘'에서 비는 날짜 축 자리 → 오늘 요약, 비는 범례 자리 → 색 설명 (카드 높이는 그대로) */
+  .todaybar { height: 30px; box-sizing: border-box; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12px; color: var(--sub); white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+  .todaybar[hidden], .todaylg[hidden] { display: none; }
+  .todaybar b { font-weight: 600; }
+  .todaylg { position: absolute; inset: 0; display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--sub); }
+  .todaylg i, #totalLegend .tl i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  .todaylg i.dash { height: 0; border-top: 1.5px dashed var(--sub); border-radius: 0; }
   #totalLegend:has(.bench) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   #totalLegend:has(.bench)::-webkit-scrollbar { display: none; }
   #totalLegend .bench { flex: none; white-space: nowrap; }
@@ -639,6 +648,11 @@
   /* 렌즈 안 글자 사본: 평소엔 숨김, 떠오르거나 움직일 때만 */
   .lensw { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; display: none; }
   .lensc { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .lensw > span { position: absolute; inset: 0; }
+  .lensw .lm { -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--bw), #000 calc(100% - var(--bw)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--bw), #000 calc(100% - var(--bw)), transparent); }
+  .lensw .ll, .lensw .lr { transform: scale(.82, .92); }
+  .lensw .ll { transform-origin: 0 50%; -webkit-mask-image: linear-gradient(to right, #000, transparent var(--bw)); mask-image: linear-gradient(to right, #000, transparent var(--bw)); }
+  .lensw .lr { transform-origin: 100% 50%; -webkit-mask-image: linear-gradient(to left, #000, transparent var(--bw)); mask-image: linear-gradient(to left, #000, transparent var(--bw)); }
   .seg .thumb { will-change: transform; }
   .lensc button { pointer-events: none; transition: none !important; }
   .seg .thumb.moving .lensw { display: block; }
@@ -827,6 +841,7 @@
       <div class="inforow"><div class="tinfo" id="totalInfo"></div><select class="tfsel" id="tfTotal" aria-label="투자 추이 봉 단위"></select></div>
       <div class="chart" id="chartToday" hidden></div>
       <div class="chart" id="chartTotal"></div>
+      <div class="todaybar" id="totalTodayBar" hidden><span>최근 24시간 · 5분 간격</span><span>국내장 낮 · 미국장 밤</span></div>
       <div class="rangebar"><div class="seg" id="rgTotal" role="group" aria-label="투자 추이 기간"></div></div>
       <div class="legend" id="totalLegend"></div>
     </section>
@@ -846,8 +861,10 @@
       <div class="inforow"><div class="tinfo" id="tinfo"></div><select class="tfsel" id="tfTicker" aria-label="종목 차트 봉 단위"></select></div>
       <div class="chart" id="chartTickerToday" hidden></div>
       <div class="chart" id="chartTicker"></div>
+      <div class="todaybar" id="tkTodayBar" hidden></div>
       <div class="rangebar"><div class="seg" id="rgTicker" role="group" aria-label="종목 차트 기간"></div></div>
       <div class="legend" id="tickerLegend">
+        <div class="todaylg" id="tkTodayLg" hidden><span><i class="dash"></i>전일 종가</span><span><i style="background:var(--up)"></i>위</span><span><i style="background:var(--down)"></i>아래</span></div>
         <div class="seg" id="kstartSeg" role="group" aria-label="차트 시작 시점"></div>
         <button type="button" class="tg" id="tgAvg" aria-pressed="true"><i style="background:var(--avg)"></i><span class="lg">내 평단</span><span class="sm">평단</span></button>
         <button type="button" class="tg" id="tgMarks" aria-pressed="true"><span class="lg">▲ 매수 ▼ 매도</span><span class="sm">▲▼ 매매</span></button>
@@ -980,7 +997,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.21 00:59'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.21 01:08'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -1445,6 +1462,7 @@ function placeThumb(el, anim) {
   Object.assign(t.style, { height: to.h + 'px', top: to.y + 'px' });
   t.classList.add('on');
   const e = eng(el);
+  if (e.press && !anim) return; // 누르고 있는 동안엔 손가락이 정한 목표 유지 (크기 재측정이 되돌리지 않게)
   e.tx = to.x; e.tw = to.w;
   if (t._W !== to.w) { t._W = to.w; t.style.width = to.w + 'px'; } // 너비는 목표가 바뀔 때 한 번만
   if (first || !anim || calm()) {
@@ -1478,7 +1496,7 @@ function render(el, t, e) {
   const sx = (e.w / W) * (1 + (big ? .14 : .1) * L) * st * sq, sy = (1 + (big ? .1 : .16) * L) / Math.sqrt(st) * (1 + (1 - sq) * .6);
   const tx = px + e.w / 2 - W / 2;
   t.style.transform = `translate3d(${tx.toFixed(2)}px,0,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
-  const c = t.querySelector('.lensc'); if (c) c.style.transform = lensXf(t, tx, W, sx, sy);
+  const xf = lensXf(t, tx, W, sx, sy); t.querySelectorAll('.lensc').forEach(c => c.style.transform = xf);
 }
 function kick(el) {
   const e = eng(el); if (e.run) return; e.run = true;
@@ -1525,15 +1543,20 @@ function edgeFilter(w, h) {
 }
 function refreshLens(el, t, to) {
   let w = t.querySelector(':scope > .lensw');
-  if (!w) { w = document.createElement('span'); w.className = 'lensw'; w.innerHTML = '<span class="lensc"></span>'; t.append(w); }
-  const c = w.firstChild; c.inert = true; c.innerHTML = '';
+  if (!w) { // 가운데(그대로) + 양 끝(가장자리로 갈수록 살짝 눌려 보이는 굴절) 세 겹, 경계는 서서히 섞임
+    w = document.createElement('span'); w.className = 'lensw';
+    w.innerHTML = '<span class="lm"><span class="lensc"></span></span><span class="ll"><span class="lensc"></span></span><span class="lr"><span class="lensc"></span></span>';
+    t.append(w);
+  }
+  const cs = w.querySelectorAll('.lensc'), c = cs[0]; c.innerHTML = '';
   el.querySelectorAll(':scope > button').forEach(b => {
     const k = b.cloneNode(true); k.removeAttribute('id'); k.tabIndex = -1;
     Object.assign(k.style, { position: 'absolute', left: b.offsetLeft + 'px', top: b.offsetTop + 'px', width: b.offsetWidth + 'px', height: b.offsetHeight + 'px', margin: 0 });
     c.append(k);
   });
   c.style.width = el.clientWidth + 'px'; c.style.height = el.clientHeight + 'px';
-  w.style.filter = edgeFilter(to.w, to.h);
+  cs.forEach((k, i) => { k.inert = true; if (i) { k.innerHTML = c.innerHTML; k.style.width = c.style.width; k.style.height = c.style.height; } });
+  w.style.setProperty('--bw', Math.round(to.h * .55) + 'px');
   t._y = to.y;
 }
 // 렌즈가 x에 있고 (sx, sy)로 늘어나 있을 때, 사본이 원래 글자 자리에서 렌즈 중심 기준으로 LENS_MAG배 확대돼 보이도록 역변환
@@ -1550,6 +1573,8 @@ function bindTabBar(nav) {
     const th = t(); if (!th || !th._to || calm()) return;
     const e = eng(nav);
     st = { x0: ev.clientX, id: ev.pointerId, moved: false, base: e.x };
+    const hit = [...nav.querySelectorAll(':scope > button')].find(b => { const r = b.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX <= r.right; });
+    if (hit && hit.getAttribute('aria-pressed') !== 'true') { e.tx = st.base = hit.offsetLeft; e.tw = hit.offsetWidth; } // 다른 항목을 누르면 박스가 바로 그쪽으로 따라옴
     e.press = true; e.tL = 1; nav.classList.add('press'); setActive(nav, true); kick(nav); // 꾹 누르면 렌즈가 떠오름
   });
   nav.addEventListener('pointermove', ev => {
@@ -1558,7 +1583,7 @@ function bindTabBar(nav) {
     if (!st.moved && Math.abs(dx) < 10) return;
     const th = t(), e = eng(nav);
     if (!st.moved) { st.moved = true; e.drag = true; try { nav.setPointerCapture(ev.pointerId); } catch (_) {} }
-    const lo = th._lo, hi = th._hiR - e.w;
+    const lo = th._lo, hi = th._hiR - e.tw;
     let x = st.base + dx; if (x < lo) x = lo - Math.sqrt(lo - x) * 2.2; if (x > hi) x = hi + Math.sqrt(x - hi) * 2.2; // 끝에선 고무줄처럼 버팀
     e.tx = x; kick(nav);
   });
@@ -1566,6 +1591,7 @@ function bindTabBar(nav) {
     if (!st) return;
     const th = t(), e = eng(nav);
     e.press = false; e.tL = 0; nav.classList.remove('press');
+    if (th && th._to && (!ev || ev.type !== 'pointerup')) { e.drag = false; e.tx = th._to.x; e.tw = th._to.w; kick(nav); st = null; return; } // 스크롤 등으로 취소되면 원래 자리로
     if (!st.moved && th && ev && ev.type === 'pointerup') { // 탭: 손가락 아래 버튼을 직접 고름 (브라우저 click이 엇나가 씹히는 일 방지)
       const hit = [...nav.querySelectorAll(':scope > button')].find(b => { const r = b.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX <= r.right; });
       if (hit) { nav._skipUntil = performance.now() + 600; if (hit.getAttribute('aria-pressed') !== 'true') hit.click(); }
@@ -1811,7 +1837,7 @@ function renderTotal() {
   });
   axTotal.set(toCandles(pnl, view.tfT).map(b => b.time), view.tfT);
   const todayMode = view.rgT === 'D1';
-  $('chartTotal').hidden = todayMode; $('chartTotal').nextElementSibling.style.visibility = todayMode ? 'hidden' : ''; $('chartToday').hidden = !todayMode; // 축 자리는 비워 두어 높이 유지
+  $('chartTotal').hidden = todayMode; $('chartTotal').nextElementSibling.hidden = todayMode; $('totalTodayBar').hidden = !todayMode; $('chartToday').hidden = !todayMode; // 축 자리엔 오늘 요약 → 높이 그대로
   if (todayMode) renderToday(); else applyRange(totalChart, dates[dates.length - 1], view.rgT);
 
   const lastS = ser[ser.length - 1];
@@ -1833,8 +1859,9 @@ function renderTotal() {
   });
   // 오늘 모드: 손익 캔들/선, 일주월년, 지수 비교는 해당 없음
   ['tmodeSeg', 'tfTotal'].forEach(id => $(id).style.visibility = todayMode ? 'hidden' : '');
-  $('totalLegend').style.visibility = todayMode || isAcct ? 'hidden' : ''; // 숨겨도 자리는 유지 → 카드 높이 고정
+  $('totalLegend').style.visibility = isAcct && !todayMode ? 'hidden' : ''; // 숨겨도 자리는 유지 → 카드 높이 고정
   if (todayMode) {
+    $('totalLegend').innerHTML = '<span class="tl"><i style="background:var(--up)"></i>전일보다 오름</span><span class="tl"><i style="background:var(--down)"></i>내림</span>';
     const t = LIVE && todayStats();
     $('totalInfo').innerHTML = LIVE
       ? `<span class="kv">오늘 <b class="${t ? cls(t.diff) : ''}">${t ? signed(t.diff) + '원' : '-'}</b></span>${tip('최근 24시간 동안 보유 종목 평가액이 전일 종가 대비 얼마나 움직였는지 (5분 간격). 국내장은 낮, 미국장은 밤에 움직입니다.')}`
@@ -2302,7 +2329,7 @@ function showTicker(code) {
   S._kdaily = daily; S._kpeakFrom = full ? null : firstTrade;
   axTicker.set(bars.map(b => b.time), view.tfK);
   const kToday = view.rgK === 'D1';
-  $('chartTicker').hidden = kToday; $('chartTicker').nextElementSibling.style.visibility = kToday ? 'hidden' : ''; $('chartTickerToday').hidden = !kToday;
+  $('chartTicker').hidden = kToday; $('chartTicker').nextElementSibling.hidden = kToday; $('tkTodayBar').hidden = !kToday; $('tkTodayLg').hidden = !kToday; $('chartTickerToday').hidden = !kToday;
   ['kstartSeg', 'tgAvg', 'tgMarks', 'modeSeg', 'tfTicker'].forEach(id => { const el = $(id); if (el) el.style.visibility = kToday ? 'hidden' : ''; });
   if (kToday) renderTickerToday(code, ccy); else applyRange(tickerChart, S._lastShown, view.rgK);
 
@@ -2310,7 +2337,7 @@ function showTicker(code) {
   $('tinfo').innerHTML = head + (h
     ? `${qty(h.q)}주, 평단 ${money(h.avgN, ccy)}, 평가손익 <span class="${cls(h.pl)}">${signed(h.pl)}원</span>`
     : c ? `보유하지 않음, 실현손익 <span class="${cls(c.realized)}">${signed(c.realized)}원</span>` : '')
-    + (kToday ? `<span id="tkToday"></span>` : '');
+    ;
   if (kToday) renderTickerTodayInfo(code, ccy); else updatePeak();
   $('aliasBtn').onclick = async () => {
     const cur = S.tick[code]?.alias || label(code);
@@ -2904,12 +2931,12 @@ function renderTickerToday(code, ccy) {
   tkTodayChart.timeScale().fitContent();
 }
 function renderTickerTodayInfo(code, ccy) {
-  const el = $('tkToday'); if (!el) return;
+  const el = $('tkTodayBar'); if (!el) return;
   const q = quote(code);
-  if (!q) { el.innerHTML = ' · 실시간 시세 받는 중…'; return; }
+  if (!q) { el.innerHTML = '<span>실시간 시세 받는 중…</span>'; return; }
   const prev = prevClose(code, q.date, q.prev), d = prev ? q.price / prev - 1 : 0;
   const md = q.date.slice(5).replace('-', '/');
-  el.innerHTML = ` · ${md} 장 <span class="${cls(d)}">${money(q.price, ccy)} (${pct(d)})</span> <small style="color:var(--sub)">전일 종가 ${money(prev, ccy)} 대비</small>`;
+  el.innerHTML = `<span>${md} 장 <b class="${cls(d)}">${money(q.price, ccy)} (${pct(d)})</b></span><span>전일 종가 ${money(prev, ccy)}</span>`;
 }
 
 async function post(body) {
