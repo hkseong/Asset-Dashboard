@@ -196,7 +196,6 @@
   }
   td .split { font-size: 11px; color: var(--sub); margin-top: 1px; font-weight: 400; line-height: 1.35; }
   .foot span + span::before { content: ' · '; }
-  @media (max-width: 560px) { .foot span { display: block; line-height: 1.7; } .foot span + span::before { content: none; } }
   .foot { max-width: 1000px; margin: 0 auto; padding: 0 16px calc(28px + env(safe-area-inset-bottom, 0px)); text-align: center; font-size: 12px; color: var(--sub); }
   .topright { display: flex; align-items: center; gap: 8px; }
   .lockbtn { border: 0; background: var(--soft); color: var(--sub); width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; cursor: pointer; flex: none; }
@@ -278,6 +277,105 @@
   .lock label { display: block; margin: 12px 0 16px; font-size: 13px; color: var(--sub); }
   .lock .err { color: var(--up); font-size: 13px; min-height: 18px; margin-top: 12px; }
   button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  /* ───────── 화면 구조 정리 ───────── */
+  .topbar { gap: 12px; }
+  .pagenav { margin-right: auto; }
+  .pagenav button { display: inline-flex; align-items: center; gap: 6px; }
+  .pagenav svg { width: 16px; height: 16px; }
+  .hero .label { display: flex; gap: 8px; align-items: baseline; }
+  .hero .asof { font-size: 12px; opacity: .8; }
+  .hero .pl .plr { font-weight: 600; margin-left: 2px; }
+  .today .st { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+  .today .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--sub); opacity: .5; }
+  .today .dot.on { background: #2fbf71; opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, #2fbf71 25%, transparent); }
+  .lastsms { font-size: 11.5px; opacity: .85; }
+  .statsmore { display: none; }
+
+  /* ⓘ 설명 버튼 + 말풍선 */
+  .info {
+    display: inline-grid; place-items: center; width: 16px; height: 16px; padding: 0; margin: 0 0 0 3px; vertical-align: 1px;
+    border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--sub);
+    font: italic 600 10px/1 Georgia, serif; cursor: pointer; flex: none;
+  }
+  .info:hover { color: var(--ink); border-color: var(--sub); }
+  .infotip {
+    position: absolute; z-index: 50; background: var(--ink); color: var(--panel); border-radius: 10px; padding: 9px 12px;
+    font-size: 12.5px; line-height: 1.55; box-shadow: 0 8px 24px rgba(0,0,0,.2);
+  }
+  .tinfo .kv { color: var(--sub); }
+  .tinfo .kv b { color: var(--ink); font-weight: 650; margin-left: 2px; }
+  .tinfo .kv b.up { color: var(--up); } .tinfo .kv b.down { color: var(--down); }
+  .tinfo .kv + .kv { margin-left: 8px; }
+  .legend .lgl { display: inline-flex; align-items: center; margin-right: 2px; }
+  .headsub { font-size: 13px; color: var(--sub); }
+  h2 .info { vertical-align: 2px; }
+
+  /* 봉 단위 선택칸 (기간 버튼 옆) */
+  select.tfsel {
+    width: auto; font-size: 13px; padding: 6px 26px 6px 10px; border-radius: 10px; border: 0; background-color: var(--soft); color: var(--ink); cursor: pointer;
+    background-image: linear-gradient(45deg, transparent 50%, var(--sub) 50%), linear-gradient(135deg, var(--sub) 50%, transparent 50%);
+    background-position: calc(100% - 14px) 52%, calc(100% - 10px) 52%; background-size: 4px 4px; background-repeat: no-repeat;
+  }
+  .inforow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
+  .inforow .tinfo { margin: 0; flex: 1; min-width: 0; }
+  .inforow .tfsel { flex: none; }
+  .rangebar .seg { overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .rangebar .seg::-webkit-scrollbar { display: none; }
+  .cash .snap { opacity: .8; }
+  .foot { font-size: 11px; opacity: .8; }
+
+  /* PC 넓은 화면: 두 칸 배치로 스크롤 줄이기 */
+  @media (min-width: 1100px) {
+    main, .foot { max-width: 1240px; }
+    .dash { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px;
+      grid-template-areas: "hero hero" "total ticker" "hold hold" "cash cash"; align-items: start; }
+    .dash > section { margin-bottom: 0; }
+    #secHero { grid-area: hero; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: center; }
+    #secHero .stats { margin-top: 0; padding: 0 0 0 24px; border-top: 0; border-left: 1px solid var(--line); }
+    #secTotal { grid-area: total; } #secTicker { grid-area: ticker; }
+    #secHold { grid-area: hold; } #secCash { grid-area: cash; }
+    #secTotal, #secTicker { align-self: stretch; }
+    #secTotal { display: flex; flex-direction: column; } #secTotal #chartTotal, #secTotal #chartToday { flex: 1; min-height: 300px; }
+  }
+
+  /* 폰: 아래 탭 바, 줄 수 줄이기 */
+  @media (max-width: 560px) {
+    .foot { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+    .pagenav {
+      position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      padding: 5px; gap: 4px; border-radius: 999px; margin: 0; box-shadow: 0 8px 28px rgba(0,0,0,.14);
+    }
+    .pagenav button { flex-direction: column; gap: 2px; font-size: 11px; padding: 7px 20px; border-radius: 999px; }
+    .pagenav svg { width: 20px; height: 20px; }
+    #fab {
+      position: fixed; z-index: 30; right: 16px; bottom: calc(17px + env(safe-area-inset-bottom, 0px));
+      width: 52px; height: 52px; border-radius: 50%; background: var(--ink); color: var(--panel); box-shadow: 0 8px 28px rgba(0,0,0,.18);
+    }
+    #fab svg { width: 22px; height: 22px; }
+    .stats { grid-template-columns: repeat(3, 1fr); }
+    .stats b { font-size: 14px; }
+    .stats .x { display: none; }
+    #secHero.open .stats .x { display: block; }
+    .statsmore {
+      display: block; grid-column: 1 / -1; justify-self: center; border: 0; background: none; color: var(--sub);
+      font: inherit; font-size: 12px; padding: 2px 10px; cursor: pointer;
+    }
+    .statsmore::after { content: ' ▾'; } .statsmore[aria-expanded="true"]::after { content: ' ▴'; }
+    .head { flex-wrap: nowrap; }
+    .head h2 { white-space: nowrap; }
+    .rangebar .seg { display: flex; width: 100%; }
+    .rangebar .seg button { flex: 1; padding: 6px 0; }
+    .donut { flex-direction: row; align-items: center; gap: 14px; }
+    .donut svg { width: 128px; height: 128px; flex: none; }
+    .dlist { font-size: 12.5px; }
+    .dlist .it { padding: 2px 0; }
+    .cash { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .cash div { padding: 10px; font-size: 12px; min-width: 0; }
+    .cash b { font-size: 13px; letter-spacing: -0.02em; white-space: nowrap; }
+    .cash small { font-size: 10.5px; }
+    .mrow { padding: 10px 0; }
+  }
 </style>
 </head>
 <body>
@@ -295,48 +393,48 @@
   <div id="app" hidden>
     <div class="topbar">
       <div class="brand"><img class="brandicon" src="apple-touch-icon.png?v=3" alt="" width="32" height="32"><span class="appname">Portfolio</span></div>
+      <nav class="seg pagenav" id="pageSeg" role="group" aria-label="페이지"></nav>
       <div class="topright"><div class="seg" id="acctSeg" role="group" aria-label="계좌"></div><button type="button" class="lockbtn" id="fab" title="거래 입력" aria-label="거래 입력" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="lockbtn" id="lockBtn" title="잠금 (PIN 화면으로)" aria-label="잠금"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button></div>
     </div>
-    <div class="pagebar"><div class="seg" id="pageSeg" role="group" aria-label="페이지"></div></div>
-
-    <div id="pageDash">
-    <section class="hero">
-      <div class="label" id="asof"></div>
-      <div class="total" id="total"></div>
-      <div class="pl" id="pl"></div>
-      <div class="today" id="today"></div>
-      <div class="lastsms" id="lastSms"></div>
-      <div class="stats">
-        <div>매입금액<b id="cost"></b></div>
+    <div id="pageDash" class="dash">
+    <section class="hero" id="secHero">
+      <div class="heromain">
+        <div class="label">주식 평가액 <span class="asof" id="asof"></span></div>
+        <div class="total" id="total"></div>
+        <div class="pl" id="pl"></div>
+        <div class="today" id="today"></div>
+        <div class="lastsms" id="lastSms"></div>
+      </div>
+      <div class="stats" id="stats">
         <div>평가손익<b id="upl"></b></div>
-        <div>실현손익 누적<b id="realized"></b></div>
-        <div>배당·이자 누적<b id="income"></b></div>
-        <div>비용·환전 등<b id="leak"></b></div>
+        <div>실현손익<b id="realized"></b></div>
         <div>넣은 돈<b id="prinV"></b></div>
+        <div class="x">매입금액<b id="cost"></b></div>
+        <div class="x">배당·이자<b id="income"></b></div>
+        <div class="x">비용·환전 등 <button type="button" class="info" data-tip="계좌 손익 − 주식 손익. 수수료·세금·환전 비용과 예수금 환차 등 주식 밖에서 생긴 차이입니다." aria-label="설명">i</button><b id="leak"></b></div>
+        <button type="button" class="statsmore" id="statsMore" aria-expanded="false">자세히</button>
       </div>
     </section>
 
-    <section>
+    <section id="secTotal">
       <div class="head">
         <h2>투자 추이</h2>
         <div class="tools">
           <div class="seg" id="tmodeSeg" role="group" aria-label="투자 추이 형태"></div>
-          <div class="seg" id="tfTotal" role="group" aria-label="투자 추이 단위"></div>
         </div>
       </div>
-      <div class="tinfo" id="totalInfo"></div>
+      <div class="inforow"><div class="tinfo" id="totalInfo"></div><select class="tfsel" id="tfTotal" aria-label="투자 추이 봉 단위"></select></div>
       <div class="chart" id="chartToday" hidden></div>
       <div class="chart" id="chartTotal"></div>
-      <div class="rangebar"><div class="seg" id="rgTotal" role="group" aria-label="투자 추이 기간"></div><span class="hint">드래그로 이동, 휠·핀치로 확대</span></div>
+      <div class="rangebar"><div class="seg" id="rgTotal" role="group" aria-label="투자 추이 기간"></div></div>
       <div class="legend" id="totalLegend"></div>
     </section>
 
-    <section>
+    <section id="secTicker">
       <div class="head">
         <h2>종목별 차트</h2>
         <div class="tools">
           <div class="seg" id="modeSeg" role="group" aria-label="차트 형태"></div>
-          <div class="seg" id="tfTicker" role="group" aria-label="종목 차트 단위"></div>
         </div>
       </div>
       <div class="chiprow">
@@ -344,10 +442,10 @@
         <button class="more" id="closedToggle" type="button" aria-expanded="false"></button>
       </div>
       <div class="chips closed" id="chipsClosed" hidden></div>
-      <div class="tinfo" id="tinfo"></div>
+      <div class="inforow"><div class="tinfo" id="tinfo"></div><select class="tfsel" id="tfTicker" aria-label="종목 차트 봉 단위"></select></div>
       <div class="chart" id="chartTickerToday" hidden></div>
       <div class="chart" id="chartTicker"></div>
-      <div class="rangebar"><div class="seg" id="rgTicker" role="group" aria-label="종목 차트 기간"></div><span class="hint">드래그로 이동, 휠·핀치로 확대</span></div>
+      <div class="rangebar"><div class="seg" id="rgTicker" role="group" aria-label="종목 차트 기간"></div></div>
       <div class="legend" id="tickerLegend">
         <div class="seg" id="kstartSeg" role="group" aria-label="차트 시작 시점"></div>
         <button type="button" class="tg" id="tgAvg" aria-pressed="true"><i style="background:var(--avg)"></i><span class="lg">내 평단</span><span class="sm">평단</span></button>
@@ -355,8 +453,8 @@
       </div>
     </section>
 
-    <section>
-      <div class="head"><div class="seg" id="holdTab" role="group" aria-label="보유·실현"></div><div class="seg" id="pieSeg" role="group" aria-label="비중 기준"></div></div>
+    <section id="secHold">
+      <div class="head"><div class="seg" id="holdTab" role="group" aria-label="보유·실현"></div><div class="seg" id="pieSeg" role="group" aria-label="비중 기준"></div><button type="button" class="info" id="realInfo" hidden data-tip="일부만 판 종목은 판 수량만큼의 손익입니다. 원화 기준이라 해외 종목은 환율 변동이 포함됩니다." aria-label="설명">i</button></div>
       <div class="holdgrid" id="holdWrap">
         <div class="donut" id="donut"></div>
         <select class="msort" id="sortHM" aria-label="보유 종목 정렬"></select>
@@ -376,14 +474,12 @@
         </table>
         <select class="msort" id="sortRM" aria-label="실현 손익 정렬"></select>
         <div class="mlist" id="realM"></div>
-        <div class="note">일부만 판 종목은 판 수량만큼의 손익입니다. 원화 기준이라 해외 종목은 환율 변동이 포함됩니다.</div>
       </div>
     </section>
 
-    <section>
-      <div class="head"><h2>예수금</h2><span id="cashTotal" style="font-size:13px;color:var(--sub)"></span></div>
+    <section id="secCash">
+      <div class="head"><h2>예수금 <button type="button" class="info" data-tip="예수금은 주식 성과 계산에서 빠져 있고, 계좌 손익에만 들어갑니다. 원화·달러 모두 증권사 문자에 찍힌 잔액으로 자동 보정됩니다." aria-label="설명">i</button></h2><span class="headsub" id="cashTotal"></span></div>
       <div class="cash" id="cash"></div>
-      <div class="note">예수금은 투자 성과 계산에서 빠져 있습니다. 원화·달러 모두 증권사 문자에 찍힌 잔액으로 자동 보정됩니다.</div>
     </section>
     </div>
 
@@ -398,13 +494,12 @@
         <div class="mchart" id="mChart"></div>
       </section>
       <section>
-        <div class="head"><h2>월별 표</h2></div>
+        <div class="head"><h2>월별 표 <button type="button" class="info" data-tip="넣은 돈 = 그달 투자 계좌(ISA·종합)로 들어온 돈 − 나간 돈. 월급에서 오든 CMA에서 오든 다 포함되고, 투자 계좌끼리 옮긴 돈은 상쇄됩니다. 투자 자산 증가 = 넣은 돈 + 계좌 손익." aria-label="설명">i</button></h2></div>
         <div class="tablewrap"><table class="mtable">
           <thead><tr><th>월</th><th>넣은 돈</th><th>주식 순매수</th><th>계좌 손익</th><th>수익률</th><th>배당·이자</th><th>월말 투자 자산</th><th>CMA</th></tr></thead>
           <tbody id="mRows"></tbody><tfoot id="mFoot"></tfoot>
         </table></div>
         <div class="mlist" id="mRowsM"></div>
-        <div class="note">넣은 돈 = 그달 투자 계좌(ISA·종합)로 들어온 돈 − 나간 돈. 월급에서 오든 CMA에서 오든 다 포함되고, 투자 계좌끼리 옮긴 돈은 상쇄됩니다. 투자 자산 증가 = 넣은 돈 + 계좌 손익.</div>
       </section>
     </div>
   </div>
@@ -484,7 +579,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.20 22:31'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.20 22:41'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -795,6 +890,8 @@ let benchSeries = {};
 let totalChart, sVal, sCost, sPnl, tickerChart, candle, closeLine, avgSeries, axTotal, axTicker;
 // 기간 버튼: 마지막 봉 기준으로 며칠 전부터 보여줄지
 const RANGES = [['D1', '오늘', -1], ['W1', '1주', 7], ['M1', '1개월', 31], ['M3', '3개월', 92], ['M6', '6개월', 183], ['Y1', '1년', 366], ['ALL', '전체', 0]];
+// 폰에선 기간 버튼 글자를 짧게 (1개월 → 1달) 해서 한 줄에 다 들어가게
+const rangeItems = () => RANGES.map(r => [r[0], matchMedia('(max-width: 560px)').matches ? r[1].replace('개월', '달') : r[1]]);
 function applyRange(chart, lastTime, key) {
   const ts = chart.timeScale();
   const r = RANGES.find(x => x[0] === key);
@@ -880,6 +977,37 @@ function attachAxis(chart, el) {
   });
   return { set(t, unit) { times = t; tf = unit; req(); } };
 }
+// 봉 단위(일·주·월·년)는 자주 안 바꾸니까 기간 버튼 옆 작은 선택칸으로
+function tfSel(el, current, onPick) {
+  el.innerHTML = TF.map(([k, lb]) => `<option value="${k}">${lb}봉</option>`).join('');
+  el.value = current;
+  el.onchange = () => onPick(el.value);
+}
+
+// ⓘ 설명 말풍선: 긴 설명은 화면에 늘어놓지 않고 눌렀을 때만
+const infoTip = document.createElement('div');
+infoTip.className = 'infotip'; infoTip.hidden = true; infoTip.setAttribute('role', 'tooltip');
+document.body.appendChild(infoTip);
+let infoFor = null;
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('.info');
+  if (!b || b === infoFor) { infoTip.hidden = true; infoFor = null; return; }
+  ev.stopPropagation();
+  infoFor = b; infoTip.textContent = b.dataset.tip; infoTip.hidden = false;
+  const r = b.getBoundingClientRect(), w = Math.min(280, innerWidth - 24);
+  infoTip.style.width = w + 'px';
+  infoTip.style.left = Math.max(12, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 12)) + 'px';
+  const below = r.bottom + 8 + infoTip.offsetHeight < innerHeight;
+  infoTip.style.top = (below ? r.bottom + 8 : r.top - 8 - infoTip.offsetHeight) + scrollY + 'px';
+}, true);
+addEventListener('scroll', () => { if (!infoTip.hidden) { infoTip.hidden = true; infoFor = null; } }, { passive: true });
+
+$('statsMore').onclick = () => {
+  const open = $('secHero').classList.toggle('open');
+  $('statsMore').setAttribute('aria-expanded', open);
+  $('statsMore').textContent = open ? '접기' : '자세히';
+};
+
 function seg(el, items, current, onPick) {
   el.innerHTML = items.map(([k, lb]) => `<button type="button" data-k="${k}" aria-pressed="${k === current}">${lb}</button>`).join('');
   el.querySelectorAll('button').forEach(b => b.onclick = () => {
@@ -928,11 +1056,12 @@ function renderAll() {
   const v = S.views[view.f];
 
   const pl = v.val - v.cost;
-  $('asof').textContent = S.asof + ' 종가 기준 주식 평가액';
+  $('asof').textContent = S.asof.slice(5).replace('-', '/') + ' 종가';
   $('total').textContent = won(v.val) + '원';
   // 계좌 손익 = 총자산(주식+예수금) − 넣은 돈. 증권사 앱 '투자수익'과 같은 방식 (수수료·환전·환차까지 전부 포함)
   const acctPl = v.val + v.cashK - v.principal, stockPl = pl + v.realized + (v.income || 0);
-  $('pl').innerHTML = `계좌 손익 <b>${signed(acctPl)}원</b> <span class="plr">(넣은 돈 대비 ${pct(v.principal ? acctPl / v.principal : 0)})</span>`;
+  $('pl').innerHTML = `계좌 손익 <b>${signed(acctPl)}원</b> <span class="plr">${pct(v.principal ? acctPl / v.principal : 0)}</span>`
+    + ` <button type="button" class="info" data-tip="총자산(주식 + 예수금) − 넣은 돈. 수수료·환전·환차까지 전부 포함한, 증권사 앱 '투자수익'과 같은 방식입니다. %는 넣은 돈 대비." aria-label="설명">i</button>`;
   $('pl').className = 'pl ' + cls(acctPl);
   $('upl').innerHTML = `<span class="${cls(pl)}">${signed(pl)}원</span>`;
   $('leak').innerHTML = `<span class="${cls(acctPl - stockPl)}">${signed(acctPl - stockPl)}원</span>`;
@@ -947,8 +1076,8 @@ function renderAll() {
   renderHoldTab();
   if (!view.code || ![...v.holdings, ...v.closed].some(h => h.code === view.code)) view.code = (v.holdings[0] || v.closed[0])?.code;
   seg($('modeSeg'), [['candle', '캔들'], ['line', '선']], view.mode, m => { view.mode = m; saveView(); showTicker(view.code); });
-  seg($('tfTicker'), TF, view.tfK, tf => { view.tfK = tf; saveView(); showTicker(view.code); });
-  seg($('rgTicker'), RANGES.map(r => [r[0], r[1]]), view.rgK, k => {
+  tfSel($('tfTicker'), view.tfK, tf => { view.tfK = tf; saveView(); showTicker(view.code); });
+  seg($('rgTicker'), rangeItems(), view.rgK, k => {
     const wasToday = view.rgK === 'D1'; view.rgK = k; saveView();
     if (k === 'D1' || wasToday) { showTicker(view.code); if (k === 'D1' && !quote(view.code)) liveFetch(true); }
     else applyRange(tickerChart, S._lastShown, k);
@@ -961,15 +1090,15 @@ function renderAll() {
   // 마지막으로 받은 증권사 문자 (자동화가 살아 있는지 확인용)
   const ls = RAW && RAW.lastSms;
   const what = ls ? ((/\(([^)]+)\)/.exec(ls[3]) || [])[1] || `${ls[1]} ${ls[3]}`).replace(' (재처리)', '') : '';
-  $('lastSms').textContent = ls ? `최근 반영 ${ls[0].slice(5, 16).replace('-', '/')} · ${ls[2] ? ls[2] + ' ' : ''}${what}` : '';
+  $('lastSms').textContent = ls ? `최근 문자 ${ls[0].slice(5, 16).replace('-', '/')} · ${ls[2] ? ls[2] + ' ' : ''}${what}` : '';
   const ver = RAW && RAW.version || {};
-  $('foot').innerHTML = `<span>화면 ${BUILD}</span><span>서버(Code) ${esc(ver.code || '구버전')}</span><span>초기 데이터(Seed) ${esc(ver.seed || '-')}</span>`;
+  $('foot').innerHTML = `<span>화면 ${BUILD}</span><span>서버 ${esc(ver.code || '구버전')}</span><span>시드 ${esc(ver.seed || '-')}</span>`;
 }
 
 function renderTotal() {
   seg($('tmodeSeg'), [['acct', '계좌 손익'], ['pnl', '주식 손익'], ['line', '평가액']], view.tmode, m => { view.tmode = m; saveView(); renderTotal(); });
-  seg($('tfTotal'), TF, view.tfT, tf => { view.tfT = tf; saveView(); renderTotal(); });
-  seg($('rgTotal'), RANGES.map(r => [r[0], r[1]]), view.rgT, k => { view.rgT = k; saveView(); renderTotal(); });
+  tfSel($('tfTotal'), view.tfT, tf => { view.tfT = tf; saveView(); renderTotal(); });
+  seg($('rgTotal'), rangeItems(), view.rgT, k => { view.rgT = k; saveView(); renderTotal(); });
   const ser = S.views[view.f].series.filter(s => s.val > 0 || s.cost > 0 || s.realized);
   const dates = ser.map(s => s.time);
   const isAcct = view.tmode === 'acct';
@@ -1005,13 +1134,15 @@ function renderTotal() {
 
   const lastS = ser[ser.length - 1];
   const nowPnl = !lastS ? 0 : isAcct ? lastS.val + (lastS.cashK || 0) - (lastS.pr || 0) : lastS.val - lastS.cost + lastS.realized + (lastS.inc || 0);
+  const tip = t => ` <button type="button" class="info" data-tip="${esc(t)}" aria-label="설명">i</button>`;
   $('totalInfo').innerHTML = isPnl
     ? isAcct
-      ? `계좌 손익 <span class="${cls(nowPnl)}">${signed(nowPnl)}원</span> (총자산 − 넣은 돈. 수수료·환전·환차까지 전부 포함, 증권사 '투자수익'과 같은 방식)`
-      : `주식 손익 <span class="${cls(nowPnl)}">${signed(nowPnl)}원</span> (평가손익 + 실현손익 + 배당·이자, 비용 제외한 주식 성적)`
-    : '평가액과 매입금액의 간격이 평가손익';
-  $('totalLegend').innerHTML = isAcct ? '<span>캔들: 계좌 손익 (지수 비교는 주식 손익 모드에서)</span>' : isPnl
-    ? '<span class="lg">캔들: 누적 손익</span><span class="lg" style="margin-left:6px">같은 날 같은 금액으로 지수를 샀다면</span><span class="sm">지수 비교</span>'
+      ? `<span class="kv">계좌 손익 <b class="${cls(nowPnl)}">${signed(nowPnl)}원</b></span>${tip("총자산 − 넣은 돈. 수수료·환전·환차까지 전부 포함한, 증권사 '투자수익'과 같은 방식입니다. 지수 비교는 '주식 손익'에서 볼 수 있어요.")}`
+      : `<span class="kv">주식 손익 <b class="${cls(nowPnl)}">${signed(nowPnl)}원</b></span>${tip('평가손익 + 실현손익 + 배당·이자. 수수료·환전 같은 비용을 뺀 순수한 주식 성적입니다.')}`
+    : lastS ? `<span class="kv">평가액 <b>${won(lastS.val)}원</b></span><span class="kv">매입 <b>${won(lastS.cost)}원</b></span>${tip('두 선의 간격이 평가손익입니다.')}` : '';
+  $('totalLegend').hidden = isAcct;
+  $('totalLegend').innerHTML = isAcct ? '' : isPnl
+    ? `<span class="lgl">지수 비교${tip('같은 날 같은 금액으로 지수를 사고, 판 날엔 내가 판 비율만큼 지수도 팔았다면 손익이 얼마였을지 보여줍니다.')}</span>`
       + BENCH.filter(([c]) => bench[c]).map(([code, name, , color]) => `<button type="button" class="tg bench" data-b="${code}" aria-pressed="${!!view.bench[code]}">`
         + `<i style="background:${color}"></i>${name}${view.bench[code] && benchNow[code] != null ? ` <span class="${cls(benchNow[code])}">${signed(benchNow[code])}</span>` : ''}</button>`).join('')
     : '<span><i style="background:var(--total)"></i>평가액</span><span><i style="background:var(--sub)"></i>매입금액</span>';
@@ -1020,11 +1151,11 @@ function renderTotal() {
   });
   // 오늘 모드: 손익 캔들/선, 일주월년, 지수 비교는 해당 없음
   ['tmodeSeg', 'tfTotal'].forEach(id => $(id).style.visibility = todayMode ? 'hidden' : '');
-  $('totalLegend').hidden = todayMode;
+  $('totalLegend').hidden = todayMode || isAcct;
   if (todayMode) {
     const t = LIVE && todayStats();
     $('totalInfo').innerHTML = LIVE
-      ? `오늘 ${t ? `<span class="${cls(t.diff)}">${signed(t.diff)}원</span> · ` : ''}최근 24시간 평가액 변동 (전일 종가 대비, 5분 간격). 국내장은 낮, 미국장은 밤에 움직임`
+      ? `<span class="kv">오늘 <b class="${t ? cls(t.diff) : ''}">${t ? signed(t.diff) + '원' : '-'}</b></span>${tip('최근 24시간 동안 보유 종목 평가액이 전일 종가 대비 얼마나 움직였는지 (5분 간격). 국내장은 낮, 미국장은 밤에 움직입니다.')}`
       : '장중 시세를 받는 중입니다…';
   }
 }
@@ -1120,7 +1251,7 @@ let pinRaf = 0;
 function renderHoldTab() {
   seg($('holdTab'), [['hold', '보유 종목'], ['real', '실현 손익']], view.holdTab, k => { view.holdTab = k; saveView(); renderHoldTab(); });
   const real = view.holdTab === 'real';
-  $('holdWrap').hidden = real; $('pieSeg').hidden = real; $('realWrap').hidden = !real;
+  $('holdWrap').hidden = real; $('pieSeg').hidden = real; $('realWrap').hidden = !real; $('realInfo').hidden = !real;
   if (!real) return;
   const setR = st => { view.sortR = st; saveView(); renderHoldTab(); };
   sortHeads('realHead', view.sortR, setR);
@@ -1244,7 +1375,11 @@ function renderMonthly() {
 }
 
 function renderPage() {
-  seg($('pageSeg'), [['dash', '대시보드'], ['month', '월간']], view.page || 'dash', k => { view.page = k; saveView(); renderPage(); });
+  const ic = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  seg($('pageSeg'), [
+    ['dash', ic('<path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/>') + '<span>대시보드</span>'],
+    ['month', ic('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>') + '<span>월간</span>'],
+  ], view.page || 'dash', k => { view.page = k; saveView(); renderPage(); window.scrollTo({ top: 0 }); });
   const month = view.page === 'month';
   $('pageDash').hidden = month; $('pageMonth').hidden = !month;
   if (month) renderMonthly();
@@ -1331,16 +1466,12 @@ function renderTable() {
     || '<tr><td colspan="8" style="text-align:center;color:var(--sub)">보유 종목이 없습니다</td></tr>';
 
   // 폰: 카드형 줄
-  const card = h => {
-    let split = '';
-    if (h.ccy === 'USD' && h.avgN) { const px = h.price / h.avgN - 1, fx = (1 + h.r) / (1 + px) - 1, p1 = n => (n > 0 ? '+' : '') + (n * 100).toFixed(1) + '%';
-      split = `<div class="sub">주가 <span class="${cls(px)}">${p1(px)}</span> · 환율 <span class="${cls(fx)}">${p1(fx)}</span></div>`; }
-    return `<div class="mrow" data-code="${esc(h.code)}">
+  // 폰 카드: 왼쪽 = 이름 / 수량·평단→현재가, 오른쪽 = 평가액 / 손익 / 오늘
+  const card = h => `<div class="mrow" data-code="${esc(h.code)}">
       <div class="l"><div class="nm">${esc(label(h.code))}${showAcct ? `<small>${[...h.accts].join('·')}</small>` : ''}</div>
-        <div class="sub">${qty(h.q)}주 · 평단 ${money(h.avgN, h.ccy)}</div><div class="sub">현재가 ${money(h.price, h.ccy)}</div></div>
-      <div class="r"><div class="v">${won(h.val)}원</div><div class="sub ${cls(h.pl)}">${signed(h.pl)} (${pct(h.r)})</div>${split}${(m => m ? `<div class="sub">오늘 <span class="${cls(m.d)}">${signed(m.d)} (${pct(m.r)})</span></div>` : '')(dayMove(h))}</div>
+        <div class="sub">${qty(h.q)}주 · ${h.ccy === 'USD' ? usd(h.avgN) : won(h.avgN)} → ${h.ccy === 'USD' ? usd(h.price) : won(h.price)}</div>${(m => m ? `<div class="sub">오늘 <span class="${cls(m.d)}">${signed(m.d)} (${pct(m.r)})</span></div>` : '')(dayMove(h))}</div>
+      <div class="r"><div class="v">${won(h.val)}원</div><div class="sub ${cls(h.pl)}">${signed(h.pl)} (${pct(h.r)})</div></div>
     </div>`;
-  };
   $('rowsM').innerHTML = groups.map(g => (g.name ? `<div class="mgrp"><span>${esc(g.name)}<small>${g.items.length}종목</small></span><span>${won(g.val)}원 <span class="${cls(g.r)}">${pct(g.r)}</span></span></div>` : '')
     + g.items.map(card).join('')).join('') || '<div class="note">보유 종목이 없습니다</div>';
 
@@ -1509,10 +1640,10 @@ function renderCash() {
     const c = S.cash[a]; totalK += c.KRW + c.USD * S.fx;
     // 달러 예수금도 원화와 같은 크기로 (환산액만 작게)
     const usdLine = Math.abs(c.USD) >= 0.01 ? `<b>${c.USD < 0 ? '−' : ''}${usd(Math.abs(c.USD))}</b><small>약 ${won(Math.abs(c.USD) * S.fx)}원</small>` : '';
-    const snap = S.snaps[a] ? `<small>증권사 잔액 기준 ${S.snaps[a].slice(5).replace('-', '/')}</small>` : '';
+    const snap = S.snaps[a] ? `<small class="snap">${S.snaps[a].slice(5, 10).replace('-', '/')} 잔액 기준</small>` : '';
     return `<div>${a === '종합' ? '종합(해외)' : a}<b>${won(c.KRW)}원</b>${usdLine}${snap}</div>`;
   }).join('');
-  $('cashTotal').textContent = '합계 약 ' + won(totalK) + '원';
+  $('cashTotal').textContent = '합계 ' + won(totalK) + '원';
 }
 
 // ───────── 거래 입력 폼 ─────────
@@ -1971,9 +2102,10 @@ function renderTodayInfo(status) {
   const el = $('today'); if (!el) return;
   const t = LIVE && todayStats();
   const hm = liveAt ? new Date(liveAt).toTimeString().slice(0, 5) : '';
+  const open = marketOpen();
   el.innerHTML = (t ? `<span>오늘 <b class="${cls(t.diff)}">${signed(t.diff)}원 (${pct(t.pct)})</b></span>` : '')
-    + `<span>${status || (hm ? `${hm} 기준 · ${weekendPause() ? '주말, 자동 갱신 쉼' : marketOpen() ? '장중 1분마다 갱신' : '장 마감, 10분마다 갱신'}` : '')}`
-    + ' <button type="button" id="liveBtn" title="지금 시세 다시 받기">↻</button></span>';
+    + `<span class="st"><i class="dot${open ? ' on' : ''}"></i>${status || (hm ? `${hm} · ${weekendPause() ? '주말 쉼' : open ? '장중' : '장 마감'}` : '')}`
+    + ' <button type="button" id="liveBtn" title="지금 시세 다시 받기" aria-label="시세 새로고침">↻</button></span>';
   $('liveBtn').onclick = () => liveFetch(true);
 }
 
