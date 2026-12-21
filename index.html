@@ -849,7 +849,7 @@
   #ptr circle { fill: none; stroke-width: 2.6; stroke-linecap: round; }
   #ptr .bg { stroke: var(--line); }
   #ptr .fg { stroke: var(--ink); stroke-dasharray: 56.55; stroke-dashoffset: 56.55; }
-  #ptr.arm .fg { stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
+  #ptr.arm .fg { stroke-dashoffset: 0; transition: stroke-dashoffset .5s linear; }
   #ptr:is(.ready, .done) .fg { stroke-dashoffset: 0; stroke: #34c759; }
   #ptr.busy .fg { stroke-dashoffset: 40; } #ptr.busy svg { animation: spin .8s linear infinite; }
   #ptr.fail .fg { stroke-dashoffset: 0; stroke: var(--down); }
@@ -1112,7 +1112,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.21 23:45'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.21 23:48'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -3059,7 +3059,7 @@ async function liveFetch(force) {
   if (keepT && view.rgT !== 'D1') totalChart.timeScale().setVisibleLogicalRange(keepT);
   if (keepK) tickerChart.timeScale().setVisibleLogicalRange(keepK);
 }
-// ───────── 위로 끝까지 올린 뒤 더 당겨서 1초 버티고 놓으면 동기화 (시트 다시 받기 + 시세 갱신) ─────────
+// ───────── 위로 끝까지 올린 뒤 더 당겨서 0.5초 버티고 놓으면 동기화 (시트 다시 받기 + 시세 갱신) ─────────
 let syncBusy = false;
 async function syncAll() {
   if (!PIN || syncBusy) return false;
@@ -3089,11 +3089,11 @@ async function syncAll() {
   addEventListener('touchmove', e => {
     if (y0 == null) return;
     const pull = e.touches[0].clientY - y0;
-    if (pull < maxPull - 6) { reset(); return; } // 당기던 손가락이 조금이라도 되돌아가면 바로 취소 (1초를 버텼어도). 다시 하려면 손을 떼고 새로
+    if (pull < maxPull - 6) { reset(); return; } // 당기던 손가락이 조금이라도 되돌아가면 바로 취소 (다 버텼어도). 다시 하려면 손을 떼고 새로
     maxPull = Math.max(maxPull, pull);
     ptr.style.setProperty('--p', Math.max(0, Math.min(1, pull / TH)).toFixed(3));
     if (pull >= TH) {
-      if (!armed) { armed = true; show('arm', '동기화'); timer = setTimeout(() => { ready = true; show('ready', '놓으면 동기화'); }, 1000); }
+      if (!armed) { armed = true; show('arm', '동기화'); timer = setTimeout(() => { ready = true; show('ready', '놓으면 동기화'); }, 500); }
     } else if (!armed) show(pull > 6 ? 'pull' : '', pull > 6 ? '동기화' : '');
   }, { passive: true });
   addEventListener('touchend', async () => {
