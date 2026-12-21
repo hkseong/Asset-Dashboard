@@ -807,6 +807,22 @@
   .more[aria-expanded="true"] { color: var(--ink); }
   .more[aria-expanded="true"] svg { transform: rotate(180deg); }
   .chiprow .chips, .chips.closed { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); padding-right: 16px; }
+  /* ───────── 폰: 아래 탭 바 네 칸 ───────── */
+  @media (max-width: 560px) {
+    .pagenav button { padding: 7px 17px; }
+    .pagenav { transition: transform .4s var(--ease-out); transform-origin: 50% 100%; }
+    .pagenav.mini { transform: translateX(-50%) translateY(4px) scale(.8); }
+    #app[data-tab="home"] :is(#secTicker, #secHold, #secCash),
+    #app[data-tab="hold"] :is(#secHero, #secTotal, #secTicker),
+    #app[data-tab="stock"] :is(#secHero, #secTotal, #secHold, #secCash) { display: none; }
+    /* 홈·종목: 차트가 남는 높이를 다 채워서 화면에 딱 맞음 (애매하게 조금 스크롤되는 일 없음) */
+    body.fit { min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; }
+    body.fit main { flex: 1; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; padding-bottom: 86px; }
+    body.fit #app:not([hidden]), body.fit #pageDash:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    body.fit #secTotal, body.fit #secTicker { flex: 1; display: flex; flex-direction: column; margin-bottom: 0; }
+    body.fit :is(#chartTotal, #chartToday, #chartTicker, #chartTickerToday) { flex: 1; height: auto; min-height: 200px; }
+    body.fit .foot { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -1066,7 +1082,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.21 02:05'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.21 23:12'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -1371,7 +1387,7 @@ function toPeriodEnd(points, tf, dates) { // 선 데이터: 묶음별 마지막 
 let S, PIN = null;
 const view = { f: '전체', tfT: 'D', tfK: 'D', mode: 'candle', tmode: 'acct', rgT: 'ALL', rgK: 'ALL', bench: {}, holdTab: 'hold', kstart: 'mine', avg: true, marks: true, pie: 'code', showClosed: false, code: null };
 try { Object.assign(view, JSON.parse(localStorage.getItem('folioView') || '{}'), { code: null, showClosed: false }); } catch (e) {}
-const saveView = () => { try { const { code, showClosed, ...rest } = view; localStorage.setItem('folioView', JSON.stringify(rest)); } catch (e) {} };
+const saveView = () => { try { const { code, showClosed, tab, ...rest } = view; localStorage.setItem('folioView', JSON.stringify(rest)); } catch (e) {} };
 
 let benchSeries = {};
 let totalChart, sVal, sCost, sPnl, tickerChart, candle, closeLine, avgSeries, axTotal, axTicker;
@@ -2133,10 +2149,10 @@ function renderHoldTab() {
       <div class="r"><div class="v ${cls(a.realized)}">${signed(a.realized)}원</div><div class="sub ${cls(a.r)}">${pct(a.r)}</div><div class="sub">매도 ${won(a.sellK)}원</div></div>
     </div>`).join('') + (rows.length ? `<div class="mtotal"><span>합계 ${rows.length}종목</span><span class="${cls(sum.r)}">${signed(sum.r)}원 (${pct(sum.cost ? sum.r / sum.cost : 0)})</span></div>` : '<div class="note">판 종목이 없습니다</div>');
   document.querySelectorAll('#realM .mrow').forEach(el => el.onclick = () => {
-    if (S.px[el.dataset.code]) { showTicker(el.dataset.code); $('chartTicker').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    if (S.px[el.dataset.code]) openTicker(el.dataset.code);
   });
   document.querySelectorAll('#realRows tr[data-code]').forEach(tr => tr.onclick = () => {
-    if (S.px[tr.dataset.code]) { showTicker(tr.dataset.code); $('chartTicker').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    if (S.px[tr.dataset.code]) openTicker(tr.dataset.code);
   });
 }
 
@@ -2233,15 +2249,72 @@ function renderMonthly() {
     </div>`).join('');
 }
 
+// 폰: 아래 탭 바 네 칸(홈·보유·종목·기록). PC는 지금처럼 대시보드·월간 두 쪽
+const PHONE = matchMedia('(max-width: 560px)');
+const TAB_SECS = { home: ['secHero', 'secTotal'], hold: ['secHold', 'secCash'], stock: ['secTicker'], record: [] };
+const TAB_Y = {}; // 탭마다 스크롤 위치 기억
 function renderPage() {
   const ic = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const cal = ic('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>');
+  if (PHONE.matches) {
+    const tab = TAB_SECS[view.tab] ? view.tab : 'home';
+    seg($('pageSeg'), [
+      ['home', ic('<path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5h4v5"/>') + '<span>홈</span>'],
+      ['hold', ic('<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 2.6A9 9 0 0 1 21.4 9H15z"/>') + '<span>보유</span>'],
+      ['stock', ic('<path d="M7 3v4M7 15v6M17 4v6M17 17v3"/><rect x="5" y="7" width="4" height="8" rx="1"/><rect x="15" y="10" width="4" height="7" rx="1"/>') + '<span>종목</span>'],
+      ['record', cal + '<span>기록</span>'],
+    ], tab, goTab);
+    applyTab(tab);
+    return;
+  }
+  delete $('app').dataset.tab; document.body.classList.remove('fit');
   seg($('pageSeg'), [
     ['dash', ic('<path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/>') + '<span>대시보드</span>'],
-    ['month', ic('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>') + '<span>월간</span>'],
+    ['month', cal + '<span>월간</span>'],
   ], view.page || 'dash', k => { view.page = k; saveView(); renderMonthly._key = null; renderPage(); window.scrollTo({ top: 0 }); document.querySelectorAll(k === 'month' ? '#pageMonth > section' : '.dash > section').forEach((x, i) => { x.style.animationDelay = i * 50 + 'ms'; pulse(x, 'swapin'); }); });
   const month = view.page === 'month';
   $('pageDash').hidden = month; $('pageMonth').hidden = !month;
   if (month) renderMonthly();
+}
+function applyTab(tab) {
+  view.tab = tab; $('app').dataset.tab = tab;
+  const rec = tab === 'record';
+  $('pageDash').hidden = rec; $('pageMonth').hidden = !rec;
+  fitTab();
+  if (rec) renderMonthly();
+}
+function goTab(k) {
+  TAB_Y[view.tab || 'home'] = scrollY;
+  renderMonthly._key = null; applyTab(k);
+  $('pageSeg').classList.remove('mini');
+  window.scrollTo(0, TAB_Y[k] || 0);
+  const secs = k === 'record' ? [...document.querySelectorAll('#pageMonth > section')] : TAB_SECS[k].map($);
+  secs.forEach((x, i) => { x.style.animationDelay = i * 40 + 'ms'; pulse(x, 'swapin'); });
+}
+// 홈·종목: 차트가 남는 높이를 채워 화면에 딱 맞춤. 차트를 최소 크기로 줄여도 넘치는 작은 화면이면
+// 차라리 차트를 넉넉한 크기로 두고 확실하게 스크롤되게 함 (몇 px만 애매하게 스크롤되는 일이 없도록)
+function fitTab() {
+  const b = document.body, tab = $('app').dataset.tab;
+  if (!PHONE.matches || $('app').hidden || !(tab === 'home' || tab === 'stock')) { b.classList.remove('fit'); return; }
+  b.classList.add('fit');
+  if (document.documentElement.scrollHeight - innerHeight > 1) b.classList.remove('fit');
+}
+addEventListener('resize', fitTab);
+{ const ro = new ResizeObserver(() => fitTab()); ['secHero', 'chipsClosed', 'tinfo'].forEach(id => ro.observe($(id))); }
+// 목록에서 종목을 누르면: 폰은 '종목' 탭으로 넘어가고, PC는 차트로 스크롤
+function openTicker(code) {
+  showTicker(code);
+  if (PHONE.matches) { const b = $('pageSeg').querySelector(':scope > button[data-k="stock"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }
+  else $('chartTicker').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+PHONE.addEventListener('change', () => { if (!$('app').hidden) renderPage(); });
+// 아래로 스크롤하면 탭 바가 작아지고, 위로 올리면 다시 커짐
+{ let lastY = 0;
+  addEventListener('scroll', () => {
+    const y = scrollY, d = y - lastY; if (Math.abs(d) < 6) return; lastY = y;
+    if (PHONE.matches) $('pageSeg').classList.toggle('mini', d > 0 && y > 40);
+  }, { passive: true });
+  $('pageSeg').addEventListener('pointerdown', () => $('pageSeg').classList.remove('mini'));
 }
 
 // 전일 대비: 보유 수량 × (현재가×현재 환율 − 전일 종가×전일 환율). 맨 위 '오늘'과 같은 계산이라 합계가 일치
@@ -2334,7 +2407,7 @@ function renderTable() {
   $('rowsM').innerHTML = groups.map(g => (g.name ? `<div class="mgrp"><span>${esc(g.name)}<small>${g.items.length}종목</small></span><span>${won(g.val)}원 <span class="${cls(g.r)}">${pct(g.r)}</span></span></div>` : '')
     + g.items.map(card).join('')).join('') || '<div class="note">보유 종목이 없습니다</div>';
 
-  const go = el => { showTicker(el.dataset.code); $('chartTicker').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  const go = el => openTicker(el.dataset.code);
   document.querySelectorAll('#rowsM .mrow, #rows tr[data-code]').forEach(el => el.onclick = () => go(el));
 }
 
