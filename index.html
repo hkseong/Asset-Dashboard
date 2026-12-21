@@ -837,7 +837,7 @@
     body.fit .foot { display: none; }
   }
   /* 당겨서 동기화 표시 */
-  #ptr { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top, 0px)) + 74px); z-index: 26; pointer-events: none;
+  #ptr { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 4px); z-index: 26; pointer-events: none;
     display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--ink);
     background: var(--glass-strong); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
     box-shadow: inset 0 0 0 .5px var(--ctl-edge), 0 6px 20px rgba(20,30,60,.14);
@@ -1112,7 +1112,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.21 23:41'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.21 23:45'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -3077,26 +3077,24 @@ async function syncAll() {
   const ptr = document.createElement('div'); ptr.id = 'ptr'; ptr.setAttribute('role', 'status');
   ptr.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="bg" cx="12" cy="12" r="9"/><circle class="fg" cx="12" cy="12" r="9"/></svg><span></span>';
   document.body.append(ptr);
-  const TH = 72; let y0 = null, armed = false, ready = false, timer = null, doneT = null;
+  const TH = 44; let y0 = null, maxPull = 0, armed = false, ready = false, timer = null, doneT = null;
   const show = (cls, txt) => { ptr.className = cls; ptr.querySelector('span').textContent = txt; };
   const reset = () => { clearTimeout(timer); timer = null; armed = ready = false; y0 = null; if (!syncBusy) { ptr.style.setProperty('--p', 0); show('', ''); } };
   addEventListener('touchstart', e => {
     y0 = null;
     if ($('app').hidden || syncBusy || e.touches.length > 1 || scrollY > 0 || document.querySelector('dialog[open]')) return;
     if (e.target.closest('.chart, .pagenav, .seg, .chips, input, select, textarea')) return; // 차트 끌기·버튼 묶음과 겹치지 않게
-    y0 = e.touches[0].clientY; clearTimeout(doneT);
+    y0 = e.touches[0].clientY; maxPull = 0; clearTimeout(doneT);
   }, { passive: true });
   addEventListener('touchmove', e => {
     if (y0 == null) return;
     const pull = e.touches[0].clientY - y0;
-    if (pull <= 0 && scrollY > 0) { reset(); return; } // 아래로 스크롤하기 시작하면 취소
+    if (pull < maxPull - 6) { reset(); return; } // 당기던 손가락이 조금이라도 되돌아가면 바로 취소 (1초를 버텼어도). 다시 하려면 손을 떼고 새로
+    maxPull = Math.max(maxPull, pull);
     ptr.style.setProperty('--p', Math.max(0, Math.min(1, pull / TH)).toFixed(3));
     if (pull >= TH) {
-      if (!armed) { armed = true; show('arm', '1초간 유지'); timer = setTimeout(() => { ready = true; show('ready', '놓으면 동기화'); }, 1000); }
-    } else {
-      if (armed) { clearTimeout(timer); timer = null; armed = ready = false; } // 버티는 중에 손을 올리면 꺼짐
-      show(pull > 8 ? 'pull' : '', pull > 8 ? '당겨서 동기화' : '');
-    }
+      if (!armed) { armed = true; show('arm', '동기화'); timer = setTimeout(() => { ready = true; show('ready', '놓으면 동기화'); }, 1000); }
+    } else if (!armed) show(pull > 6 ? 'pull' : '', pull > 6 ? '동기화' : '');
   }, { passive: true });
   addEventListener('touchend', async () => {
     if (y0 == null) return;
