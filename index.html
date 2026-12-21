@@ -809,15 +809,28 @@
   .chiprow .chips, .chips.closed { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); padding-right: 16px; }
   /* ───────── 폰: 아래 탭 바 네 칸 ───────── */
   @media (max-width: 560px) {
-    .pagenav button { padding: 7px 17px; }
-    .pagenav { transition: transform .4s var(--ease-out); transform-origin: 50% 100%; }
-    .pagenav.mini { transform: translateX(-50%) translateY(4px) scale(.8); }
+    /* 크게, 아이폰 화면 아래 둥근 모서리에 맞춰 낮게. --tabtop = 화면 아래에서 탭 바 윗변까지 */
+    :root { --tabb: max(10px, calc(env(safe-area-inset-bottom, 0px) - 12px)); --tabtop: calc(var(--tabb) + 66px); }
+    .pagenav {
+      bottom: var(--tabb); width: min(calc(100vw - 36px), 420px); box-sizing: border-box; padding: 5px; gap: 0;
+      transition: width .45s var(--ease-out), padding .45s var(--ease-out); transform: translateX(-50%);
+    }
+    .pagenav button { flex: 1 1 0; min-width: 0; padding: 7px 0 6px; gap: 0; font-size: 11px; font-weight: 500; transition: padding .45s var(--ease-out); }
+    .pagenav svg { width: 25px; height: 25px; transition: width .45s var(--ease-out), height .45s var(--ease-out); }
+    .pagenav button span { display: block; height: 14px; line-height: 14px; margin-top: 2px; overflow: hidden; transition: height .45s var(--ease-out), margin .45s var(--ease-out), opacity .2s; }
+    /* 아래로 스크롤하면: 글자는 사라지고, 알약은 줄고, 아이콘이 빈자리를 채우며 커짐 */
+    .pagenav.mini { width: 216px; transform: translateX(-50%); }
+    .pagenav.mini button { padding: 8px 0; }
+    .pagenav.mini svg { width: 26px; height: 26px; }
+    .pagenav.mini button span { height: 0; margin-top: 0; opacity: 0; }
+    .foot { padding-bottom: calc(var(--tabtop) + 10px - env(safe-area-inset-bottom, 0px)); }
+    main { padding-bottom: 8px; }
     #app[data-tab="home"] :is(#secTicker, #secHold, #secCash),
     #app[data-tab="hold"] :is(#secHero, #secTotal, #secTicker),
     #app[data-tab="stock"] :is(#secHero, #secTotal, #secHold, #secCash) { display: none; }
     /* 홈·종목: 차트가 남는 높이를 다 채워서 화면에 딱 맞음 (애매하게 조금 스크롤되는 일 없음) */
     body.fit { min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; }
-    body.fit main { flex: 1; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; padding-bottom: 86px; }
+    body.fit main { flex: 1; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; padding-bottom: calc(var(--tabtop) + 12px - env(safe-area-inset-bottom, 0px)); }
     body.fit #app:not([hidden]), body.fit #pageDash:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
     body.fit #secTotal, body.fit #secTicker { flex: 1; display: flex; flex-direction: column; margin-bottom: 0; }
     body.fit :is(#chartTotal, #chartToday, #chartTicker, #chartTickerToday) { flex: 1; height: auto; min-height: 200px; }
@@ -1082,7 +1095,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.21 23:12'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.21 23:19'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -1576,11 +1589,12 @@ function placeThumb(el, anim) {
   t.classList.add('on');
   const e = eng(el);
   if (e.press && !anim) return; // 누르고 있는 동안엔 손가락이 정한 목표 유지 (크기 재측정이 되돌리지 않게)
+  const dx = to.x - e.tx, dw = to.w - e.tw;
   e.tx = to.x; e.tw = to.w;
   if (t._W !== to.w) { t._W = to.w; t.style.width = to.w + 'px'; if (t._to) render(el, t, e); } // 너비는 목표가 바뀔 때 한 번만, 같은 프레임에 배율도 맞춤(한 프레임 튐 방지)
   if (first || !anim || calm()) {
     if (!e.run || first || calm()) { e.x = to.x; e.w = to.w; e.vx = e.vw = 0; render(el, t, e); }
-    else kick(el); // 움직이는 중에 크기만 바뀐 경우: 새 목표로 계속
+    else { e.x += dx; e.w += dw; kick(el); } // 움직이는 중에 크기만 바뀐 경우(탭 바가 줄어드는 중 등): 같은 만큼 옮겨서 뒤처지지 않게 하고 계속
     return;
   }
   if (same && !e.run && !e.press) return;
@@ -2286,7 +2300,7 @@ function applyTab(tab) {
 function goTab(k) {
   TAB_Y[view.tab || 'home'] = scrollY;
   renderMonthly._key = null; applyTab(k);
-  $('pageSeg').classList.remove('mini');
+  $('pageSeg').classList.remove('mini'); window._navHold = performance.now() + 400;
   window.scrollTo(0, TAB_Y[k] || 0);
   const secs = k === 'record' ? [...document.querySelectorAll('#pageMonth > section')] : TAB_SECS[k].map($);
   secs.forEach((x, i) => { x.style.animationDelay = i * 40 + 'ms'; pulse(x, 'swapin'); });
@@ -2311,7 +2325,9 @@ PHONE.addEventListener('change', () => { if (!$('app').hidden) renderPage(); });
 // 아래로 스크롤하면 탭 바가 작아지고, 위로 올리면 다시 커짐
 { let lastY = 0;
   addEventListener('scroll', () => {
-    const y = scrollY, d = y - lastY; if (Math.abs(d) < 6) return; lastY = y;
+    const y = scrollY, d = y - lastY;
+    if (performance.now() < (window._navHold || 0)) { lastY = y; return; } // 탭을 바꾸며 스크롤 위치를 되돌릴 땐 무시
+    if (Math.abs(d) < 6) return; lastY = y;
     if (PHONE.matches) $('pageSeg').classList.toggle('mini', d > 0 && y > 40);
   }, { passive: true });
   $('pageSeg').addEventListener('pointerdown', () => $('pageSeg').classList.remove('mini'));
