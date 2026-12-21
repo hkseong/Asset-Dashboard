@@ -836,6 +836,23 @@
     body.fit :is(#chartTotal, #chartToday, #chartTicker, #chartTickerToday) { flex: 1; height: auto; min-height: 200px; }
     body.fit .foot { display: none; }
   }
+  /* 당겨서 동기화 표시 */
+  #ptr { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top, 0px)) + 74px); z-index: 26; pointer-events: none;
+    display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--ink);
+    background: var(--glass-strong); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: inset 0 0 0 .5px var(--ctl-edge), 0 6px 20px rgba(20,30,60,.14);
+    --q: var(--p, 0); opacity: var(--q); transform: translate(-50%, calc(-14px + var(--q) * 14px)) scale(calc(.86 + var(--q) * .14));
+    transition: opacity .25s, transform .3s var(--ease-out); }
+  #ptr:is(.arm, .ready, .busy, .done, .fail) { --q: 1; }
+  #ptr:not([class]), #ptr[class=""] { opacity: 0; }
+  #ptr svg { width: 20px; height: 20px; rotate: -90deg; }
+  #ptr circle { fill: none; stroke-width: 2.6; stroke-linecap: round; }
+  #ptr .bg { stroke: var(--line); }
+  #ptr .fg { stroke: var(--ink); stroke-dasharray: 56.55; stroke-dashoffset: 56.55; }
+  #ptr.arm .fg { stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
+  #ptr:is(.ready, .done) .fg { stroke-dashoffset: 0; stroke: #34c759; }
+  #ptr.busy .fg { stroke-dashoffset: 40; } #ptr.busy svg { animation: spin .8s linear infinite; }
+  #ptr.fail .fg { stroke-dashoffset: 0; stroke: var(--down); }
 </style>
 </head>
 <body>
@@ -1095,7 +1112,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.21 23:32'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.21 23:41'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -2325,7 +2342,8 @@ PHONE.addEventListener('change', () => { if (!$('app').hidden) renderPage(); });
 // 아래로 스크롤하면 탭 바가 작아지고, 위로 올리면 다시 커짐
 { let lastY = 0;
   addEventListener('scroll', () => {
-    const y = scrollY, d = y - lastY;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const y = Math.min(Math.max(scrollY, 0), Math.max(0, max)), d = y - lastY; // 위·아래 끝에서 튕기는(바운스) 움직임은 0·끝으로 잘라서 무시
     if (performance.now() < (window._navHold || 0)) { lastY = y; return; } // 탭을 바꾸며 스크롤 위치를 되돌릴 땐 무시
     if (Math.abs(d) < 6) return; lastY = y;
     if (PHONE.matches) $('pageSeg').classList.toggle('mini', d > 0 && y > 40);
@@ -3040,6 +3058,56 @@ async function liveFetch(force) {
   S = compute(withLive(RAW)); renderAll();
   if (keepT && view.rgT !== 'D1') totalChart.timeScale().setVisibleLogicalRange(keepT);
   if (keepK) tickerChart.timeScale().setVisibleLogicalRange(keepK);
+}
+// ───────── 위로 끝까지 올린 뒤 더 당겨서 1초 버티고 놓으면 동기화 (시트 다시 받기 + 시세 갱신) ─────────
+let syncBusy = false;
+async function syncAll() {
+  if (!PIN || syncBusy) return false;
+  syncBusy = true;
+  try {
+    const res = await post({ pin: PIN, action: 'get' });
+    if (!res.ok) return false;
+    RAW = res.data; S = compute(withLive(RAW)); renderAll();
+    liveAt = 0; await liveFetch(true);
+    return true;
+  } catch (e) { console.error(e); return false; }
+  finally { syncBusy = false; }
+}
+{
+  const ptr = document.createElement('div'); ptr.id = 'ptr'; ptr.setAttribute('role', 'status');
+  ptr.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="bg" cx="12" cy="12" r="9"/><circle class="fg" cx="12" cy="12" r="9"/></svg><span></span>';
+  document.body.append(ptr);
+  const TH = 72; let y0 = null, armed = false, ready = false, timer = null, doneT = null;
+  const show = (cls, txt) => { ptr.className = cls; ptr.querySelector('span').textContent = txt; };
+  const reset = () => { clearTimeout(timer); timer = null; armed = ready = false; y0 = null; if (!syncBusy) { ptr.style.setProperty('--p', 0); show('', ''); } };
+  addEventListener('touchstart', e => {
+    y0 = null;
+    if ($('app').hidden || syncBusy || e.touches.length > 1 || scrollY > 0 || document.querySelector('dialog[open]')) return;
+    if (e.target.closest('.chart, .pagenav, .seg, .chips, input, select, textarea')) return; // 차트 끌기·버튼 묶음과 겹치지 않게
+    y0 = e.touches[0].clientY; clearTimeout(doneT);
+  }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (y0 == null) return;
+    const pull = e.touches[0].clientY - y0;
+    if (pull <= 0 && scrollY > 0) { reset(); return; } // 아래로 스크롤하기 시작하면 취소
+    ptr.style.setProperty('--p', Math.max(0, Math.min(1, pull / TH)).toFixed(3));
+    if (pull >= TH) {
+      if (!armed) { armed = true; show('arm', '1초간 유지'); timer = setTimeout(() => { ready = true; show('ready', '놓으면 동기화'); }, 1000); }
+    } else {
+      if (armed) { clearTimeout(timer); timer = null; armed = ready = false; } // 버티는 중에 손을 올리면 꺼짐
+      show(pull > 8 ? 'pull' : '', pull > 8 ? '당겨서 동기화' : '');
+    }
+  }, { passive: true });
+  addEventListener('touchend', async () => {
+    if (y0 == null) return;
+    const go = ready; reset();
+    if (!go) return;
+    show('busy', '동기화 중…');
+    const ok = await syncAll();
+    show(ok ? 'done' : 'fail', ok ? '동기화 완료' : '동기화 실패');
+    doneT = setTimeout(() => show('', ''), 1400);
+  });
+  addEventListener('touchcancel', reset);
 }
 setInterval(() => { if (!document.hidden) liveFetch(); }, 15 * 1000); // 15초마다 '갱신할 때 됐나'만 확인 (요청은 간격 지났을 때만)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) liveFetch(); });
