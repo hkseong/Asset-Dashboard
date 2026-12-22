@@ -813,13 +813,13 @@
     :root { --tabb: max(10px, calc(env(safe-area-inset-bottom, 0px) - 12px)); --tabtop: calc(var(--tabb) + 68px); }
     .pagenav {
       bottom: var(--tabb); width: 304px; /* 칸 74px × 4: 아이콘 사이가 적당히 떨어지는 만큼만 */ box-sizing: border-box; padding: 5px; gap: 0;
-      transition: width .38s cubic-bezier(.25,.9,.3,1), padding .38s cubic-bezier(.25,.9,.3,1), scale .6s cubic-bezier(.4,0,.2,1); transform: translateX(-50%);
+      transition: width .38s cubic-bezier(.25,.9,.3,1), padding .38s cubic-bezier(.25,.9,.3,1), scale .65s cubic-bezier(.35,1.4,.5,1); transform: translateX(-50%);
     }
     .pagenav button { flex: 1 1 0; min-width: 0; padding: 6px 0 5px; gap: 0; font-size: 11px; font-weight: 600; color: color-mix(in srgb, var(--ink) 78%, transparent); transition: padding .38s cubic-bezier(.25,.9,.3,1); }
     .pagenav svg { width: 29px; height: 29px; stroke-width: 2.1; transition: width .38s cubic-bezier(.25,.9,.3,1), height .38s cubic-bezier(.25,.9,.3,1); }
     .pagenav button span { display: block; height: 14px; line-height: 14px; margin-top: 2px; overflow: hidden; transition: height .38s cubic-bezier(.25,.9,.3,1), margin .38s cubic-bezier(.25,.9,.3,1), opacity .16s; }
     /* 아래로 스크롤하면: 글자는 사라지고, 알약은 줄고, 아이콘이 빈자리를 채우며 커짐 */
-    .pagenav.press { scale: 1.03; transition-duration: .38s, .38s, .5s; } /* 누르면 천천히 부풀었다 천천히 가라앉음 */
+    .pagenav.press { scale: 1.04; transition-duration: .38s, .38s, .36s; transition-timing-function: cubic-bezier(.25,.9,.3,1), cubic-bezier(.25,.9,.3,1), cubic-bezier(.3,0,.3,1); } /* 누르면 천천히 부풀었다 천천히 가라앉음 */
     .pagenav.mini { width: 232px; transform: translateX(-50%); }
     .pagenav.mini button { padding: 7px 0; }
     .pagenav.mini svg { width: 30px; height: 30px; }
@@ -1113,7 +1113,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.23 03:35'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.23 03:38'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -1652,7 +1652,7 @@ function kick(el) {
     const t = el.querySelector(':scope > .thumb');
     if (!t || !t._to) { e.run = false; return; }
     const big = el.classList.contains('pagenav'), dt = Math.min(.034, (now - last) / 1000); last = now;
-    const k = e.drag ? 700 : big ? 120 : 300, c = e.drag ? 48 : big ? 17.5 : 20, kL = big ? 110 : 420, cL = big ? 19 : 24; // 끄는 중엔 손가락을 바짝 따라옴, 놓으면 통통
+    const k = e.drag ? 700 : big ? 120 : 300, c = e.drag ? 48 : big ? 15 : 20, kL = big ? 110 : 420, cL = big ? 15 : 24; // 끄는 중엔 손가락을 바짝 따라옴, 놓으면 통통
     const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
     for (let i = 0; i < n; i++) {
       e.vx += (-k * (e.x - e.tx) - c * e.vx) * h; e.x += e.vx * h;
@@ -1768,9 +1768,9 @@ function bindTabBar(nav) {
   const end = ev => {
     if (!st) return;
     const th = t(), e = eng(nav);
-    e.press = false; nav.classList.remove('press');
-    if (nav.classList.contains('pagenav')) e.fallT = setTimeout(() => { if (!e.press) { e.tL = 0; kick(nav); } }, 180); // 탭 바: 옮겨 가는 동안 떠 있다가 한 번만 천천히 내려앉음
-    else e.tL = 0;
+    e.press = false;
+    if (nav.classList.contains('pagenav')) { clearTimeout(e.fallT); e.fallT = setTimeout(() => { if (!e.press) { nav.classList.remove('press'); e.tL = 0; kick(nav); } }, 260); } // 탭 바: 짧게 눌러도 끝까지 부풀었다가 천천히 가라앉음 (두근 한 번)
+    else { nav.classList.remove('press'); e.tL = 0; }
     if (th && th._to && (!ev || ev.type !== 'pointerup')) { e.drag = false; e.tx = th._to.x; e.tw = th._to.w; kick(nav); st = null; return; } // 스크롤 등으로 취소되면 원래 자리로
     const nr = nav.getBoundingClientRect(), onBar = ev && ev.clientY >= nr.top - 12 && ev.clientY <= nr.bottom + 12;
     if (!st.moved && !onBar && th && th._to) { e.tx = th._to.x; e.tw = th._to.w; kick(nav); st = null; return; } // 막대 밖에서 손을 떼면 고르지 않고 제자리로
