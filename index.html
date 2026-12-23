@@ -1294,7 +1294,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.23 19:17'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.24 00:58'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -2647,6 +2647,8 @@ function renderTable() {
     </div>`;
   $('rowsM').innerHTML = groups.map(g => (g.name ? `<div class="mgrp"><span>${esc(g.name)}<small>${g.items.length}종목</small></span><span>${won(g.val)}원 <span class="${cls(g.r)}">${pct(g.r)}</span></span></div>` : '')
     + g.items.map(card).join('')).join('') || '<div class="note">보유 종목이 없습니다</div>';
+  // 증권사 앱은 달러 기준 수익률이라 숫자가 다름 → 목록 끝에 한 번만 안내
+  if (v.holdings.some(h => h.ccy === 'USD')) $('rowsM').insertAdjacentHTML('beforeend', '<div class="note">해외 종목은 환율까지 반영해 원화로 환산한 수익이에요</div>');
 
   const go = el => openTicker(el.dataset.code);
   document.querySelectorAll('#rowsM .mrow, #rows tr[data-code]').forEach(el => el.onclick = () => go(el));
