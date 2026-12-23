@@ -740,6 +740,7 @@
   /* 상단 바는 안에 고정 위치 탭 바·+ 버튼이 있어서 transform 없이 투명도만 (transform이 붙으면 그 둘이 바에 따라붙음) */
   #app.reveal .topbar { animation: fadeIn .4s ease both; }
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes lineIn { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px 0 -20px 0); } }
   #app.reveal .dash > section:nth-of-type(1) { animation-delay: .04s; }
   #app.reveal .dash > section:nth-of-type(2) { animation-delay: .1s; }
   #app.reveal .dash > section:nth-of-type(3) { animation-delay: .16s; }
@@ -747,7 +748,7 @@
   #app.reveal .dash > section:nth-of-type(5) { animation-delay: .28s; }
   @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) {
-    .skb::after, #skel section, #skel .brandicon, .sk-chart .ln, .sk-chart .ar, #app.reveal * { animation: none !important; }
+    .skb::after, #skel section, #skel .brandicon, .sk-chart .ln, .sk-chart .ar, .dline path, #app.reveal * { animation: none !important; }
     .sk-chart .ln { stroke-dashoffset: 0; }
   }
 
@@ -859,7 +860,7 @@
   @property --mood { syntax: '<color>'; inherits: true; initial-value: transparent; }
   :root { --up: #cf2f3a; --down: #1c62cc; --fill: #eef0f3; --fill2: #e4e7ec; --tu: #cf2f3a; --td: #1c62cc; --t0: #eceef1; --s1m: 16%; --s2m: 32%; --s3m: 48%; --s4m: 100%; --t4: #fff; --washp: 17%; }
   @media (prefers-color-scheme: dark) { :root { --up: #ff8b87; --down: #82b1ff; --fill: #1d2026; --fill2: #2a2e36; --tu: #e0434c; --td: #2f6fe0; --t0: #23262d; --s1m: 20%; --s2m: 40%; --s3m: 62%; --s4m: 90%; --washp: 24%; } }
-  .ink, .acctbtn, .ph, #secMove { display: none; }
+  .ink, .acctbtn, .ph, #secMove, .skm { display: none; }
 
   /* 오늘 보기 */
   .spark { display: block; width: 56px; height: 28px; overflow: visible; }
@@ -994,10 +995,14 @@
     dialog::after { display: none; } .sheet { padding: 20px 20px 24px; } .sheet h3 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; } .sheet input, .sheet select, .sheet textarea { background: var(--fill); box-shadow: none; min-height: 48px; }
     .primary { min-height: 52px; font-size: 17px; box-shadow: none; }
 
-    /* 로딩 실루엣: 실제 화면과 같은 자리 */
-    #skel .topbar > .skb:nth-of-type(2) { width: 82px !important; height: 40px !important; margin: 0 auto 0 0 !important; } #skel .topbar > .skb:nth-of-type(3) { width: 88px !important; height: 40px !important; }
-    #skel section.s-hero { padding: 18px 0 0; height: 340px; box-sizing: border-box; } #skel .sk-total { height: 48px; } #skel .sk-stats, #skel .s-ticker, #skel .s-hold { display: none; }
-    .sk-tabbar { bottom: var(--tabb); width: 304px; height: 66px; background: var(--glass); }
+    /* 로딩 실루엣: 실제 부품(.ink .dline .mrow)의 틀을 그대로 써서 글자가 들어와도 자리가 안 움직임 */
+    .skm { display: block; } #skel .dash { display: none; }
+    #skel .topbar > .skb { flex: none; height: 40px !important; border-radius: 999px !important; margin: 0 !important; } #skel .topbar > .skb:nth-of-type(2) { width: 72px !important; margin-right: auto !important; } #skel .topbar > .skb:nth-of-type(n+3) { width: 40px !important; }
+    .ink .skb { display: block; } .ink .lbl { min-height: 20px; } .ink .bign { display: flow-root; min-height: 54px; box-sizing: border-box; } .ink .lbl > .skb { width: 58px; height: 14px; } .ink .bign > .skb { width: 214px; height: 42px; margin: 6px 0; border-radius: 12px; } .ink .say > .skb { width: 178px; height: 14px; margin: 4px 0; } .ink .st > .skb { width: 118px; height: 12px; }
+    .dline .ts .skb { width: 34px; height: 11px; margin-top: 4px; } .wait.dline path, #skel .dline path { stroke: var(--fill2); animation: skBreathe 2.6s ease-in-out infinite; } #skel .spark path, .mrow.wait .spark path { stroke: var(--fill2); }
+    #skel .head .skb { width: 118px; height: 18px; margin: 4px 0 6px; } #skel .mrow .skb, .mrow.wait .skb { display: block; } .mrow .skb.n { width: 76px; height: 14px; } .mrow .skb.s { width: 50px; height: 11px; margin-top: 8px; } .mrow .r .skb.s { margin-left: auto; } .mrow.wait { pointer-events: none; }
+    .sk-tabbar { bottom: var(--tabb); width: 304px; height: 66px; background: var(--glass); box-shadow: inset 0 0 0 .5px var(--line), 0 12px 32px rgba(20,30,60,.14); display: flex; align-items: center; justify-content: space-around; padding: 0 12px; box-sizing: border-box; } .sk-tabbar i { width: 24px; height: 24px; border-radius: 9px; background: var(--fill2); }
+    #app.reveal .dline svg { animation: lineIn .9s cubic-bezier(.3,.7,.2,1) both; } #app.reveal .dline .pt { animation: fadeIn .3s .75s both; }
     .foot { color: var(--sub); opacity: 1; padding-top: 24px; background: var(--bg); position: relative; } .foot { max-width: none; }
 
     body.fit { min-height: 100dvh; padding-bottom: 0; } body.fit #app:not([hidden]) { min-height: 0; } body.fit main { padding-bottom: 0; } body.fit #app:not([hidden]) { padding-bottom: calc(var(--tabtop) + 12px); }
@@ -1024,7 +1029,11 @@
     <div class="topbar">
       <div class="brand"><img class="brandicon" src="apple-touch-icon.png?v=3" alt="" width="32" height="32"><span class="appname">Portfolio</span></div>
       <div class="skb" style="height:30px;width:150px;border-radius:var(--r-ctl);margin-left:auto"></div>
-      <div class="skb" style="height:34px;width:34px;border-radius:var(--r-btn)"></div>
+      <div class="skb" style="height:34px;width:34px;border-radius:var(--r-btn)"></div><div class="skb ph"></div>
+    </div>
+    <div class="skm">
+      <div class="ink"><p class="lbl"><span class="skb "></span></p><p class="bign"><span class="skb "></span></p><p class="say"><span class="skb "></span></p><div class="st"><span class="skb "></span></div><div class="strip"><div class="dline"><svg viewBox="0 0 390 150" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62C22 40 38 74 62 66S104 30 128 44S168 98 196 88S238 52 262 62S306 112 332 100S372 84 390 86"/></svg><div class="ts"><span class="skb"></span><span class="skb"></span></div></div></div></div>
+      <section><div class="head"><span class="skb "></span></div><div class="mrow"><div class="l"><span class="skb n"></span><span class="skb s"></span></div><svg class="spark" viewBox="0 0 56 28" aria-hidden="true"><path d="M0 9L9 13L18 8L28 17L38 14L47 20L56 18"/></svg><div class="r"><span class="skb n"></span><span class="skb s"></span></div></div><div class="mrow"><div class="l"><span class="skb n"></span><span class="skb s"></span></div><svg class="spark" viewBox="0 0 56 28" aria-hidden="true"><path d="M0 9L9 13L18 8L28 17L38 14L47 20L56 18"/></svg><div class="r"><span class="skb n"></span><span class="skb s"></span></div></div><div class="mrow"><div class="l"><span class="skb n"></span><span class="skb s"></span></div><svg class="spark" viewBox="0 0 56 28" aria-hidden="true"><path d="M0 9L9 13L18 8L28 17L38 14L47 20L56 18"/></svg><div class="r"><span class="skb n"></span><span class="skb s"></span></div></div></section>
     </div>
     <div class="dash">
       <section class="s-hero">
@@ -1068,7 +1077,7 @@
         <div class="sk-item"><div class="l"><span class="skb a"></span><span class="skb b"></span></div><div class="r"><span class="skb c"></span><span class="skb d"></span></div></div>
       </section>
     </div>
-    <div class="sk-tabbar"></div>
+    <div class="sk-tabbar"><i></i><i></i><i></i><i></i></div>
   </div>
 
   <form id="lock" class="lock" hidden>
@@ -1285,7 +1294,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.23 18:58'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.23 19:15'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -2735,6 +2744,10 @@ function inkStatus() {
   return `<i class="dot${marketOpen() ? ' on' : ''}"></i><span>${esc(inkTime())}</span><button type="button" id="inkRe" aria-label="시세 새로고침">${INK_IC.re}</button>`;
 }
 const unit = n => `${n}<em>원</em>`;
+// 시세를 기다리는 동안은 '0원'이나 빈 그래프 대신 실루엣. 실패하면 평가액을 대신 크게 보여줌
+const liveFailed = () => liveStatus.startsWith('시세 갱신 실패'), livePending = () => !LIVE && !liveFailed();
+const SKB = '<span class="skb"></span>', skPart = q => document.querySelector('#skel .skm ' + q).cloneNode(true);
+const waitLine = el => { if (el._id === 'wait') return; el._id = 'wait'; const d = skPart('.dline'); d.classList.add('wait'); el.replaceChildren(d); };
 function renderInk() {
   if (!PHONE.matches || $('app').hidden) return;
   const v = S.views[view.f], tab = view.tab || 'home', t = LIVE && todayStats(), strip = $('inkStrip');
@@ -2746,12 +2759,14 @@ function renderInk() {
     lbl = '오늘 손익'; big = t ? unit(signed(t.diff)) : unit('0'); mood = t ? t.diff : 0; color = cls(mood); st = inkStatus();
     say = `${t ? `<b class="${color}">${pct(t.pct)}</b> · ` : ''}평가액 <b>${won(v.val)}원</b>`;
     draw = () => dayLine(strip, v);
+    if (!LIVE && livePending()) { big = SKB; draw = () => waitLine(strip); }
+    else if (!LIVE) { lbl = '주식 평가액'; big = unit(won(v.val)); say = '오늘 시세를 받지 못했어요'; draw = null; }
   } else if (tab === 'hold') {
     key += view.hTab;
     const day = view.hTab === 'today', real = view.hTab === 'real', R = v.realizedRows || [];
     if (day) {
       const ds = v.holdings.map(dayOf).filter(Boolean), up = ds.filter(d => d.ch > 0).length, dn = ds.filter(d => d.ch < 0).length;
-      lbl = '오늘 등락률'; mood = t ? t.pct : 0; big = t ? pct(t.pct) : '-'; say = t ? `오른 종목 <b>${up}</b> · 내린 종목 <b>${dn}</b>` : '시세를 받는 중이에요';
+      lbl = '오늘 등락률'; mood = t ? t.pct : 0; big = t ? pct(t.pct) : livePending() ? SKB : '-'; say = t ? `오른 종목 <b>${up}</b> · 내린 종목 <b>${dn}</b>` : livePending() ? '시세를 받는 중이에요' : '오늘 시세를 받지 못했어요';
     } else if (!real) {
       const pl = v.val - v.cost; mood = pl; lbl = '전체 수익률'; big = pct(v.cost ? pl / v.cost : 0); say = `평가손익 <b class="${cls(pl)}">${signed(pl)}원</b>`;
     } else {
@@ -2853,7 +2868,8 @@ function monthCal(el, M, sel) {
 // 홈: 오늘 손익을 가장 크게 움직인 세 종목
 function renderMovers() {
   const L = S.views[view.f].holdings.map(h => ({ h, d: dayOf(h) })).filter(x => x.d && x.d.m && Math.abs(x.d.m.d) >= 1).sort((a, b) => Math.abs(b.d.m.d) - Math.abs(a.d.m.d)).slice(0, 3);
-  $('secMove').hidden = !L.length;
+  const wait = livePending(); $('secMove').hidden = !L.length && !wait;
+  if (wait) { $('moveM').replaceChildren(...[0, 1, 2].map(() => { const m = skPart('.mrow'); m.classList.add('wait'); return m; })); return; }
   $('moveM').innerHTML = L.map(({ h, d }) => `<div class="mrow" data-code="${esc(h.code)}"><div class="l"><div class="nm">${esc(label(h.code))}</div><div class="sub">${money(d.price, h.ccy)}</div></div>${spark(h, d)}<div class="r"><div class="v ${cls(d.m.d)}">${signed(d.m.d)}원</div><div class="sub ${cls(d.ch)}">${pct(d.r)}</div></div></div>`).join('');
   document.querySelectorAll('#moveM .mrow').forEach(el => el.onclick = () => openTicker(el.dataset.code));
 }
@@ -3412,6 +3428,11 @@ const store = {
   set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} },
   clear() { try { localStorage.removeItem(KEY); } catch (e) {} },
 };
+const codes = {
+  get() { try { return JSON.parse(localStorage.getItem('assetCodes')); } catch (e) { return null; } },
+  set(v) { try { localStorage.setItem('assetCodes', JSON.stringify(v)); } catch (e) {} },
+  clear() { try { localStorage.removeItem('assetCodes'); } catch (e) {} },
+};
 
 // ───────── 실시간(5분) 시세 ─────────
 let RAW = null, LIVE = null, liveAt = 0, liveBusy = false, todayChart = null, todaySeries = null;
@@ -3456,14 +3477,18 @@ function prevClose(code, date, fallback) {
   return close == null ? fallback : close / splitPriceDivisor(code, previousDay, date);
 }
 
-async function liveFetch(force) {
+// 시세를 받을 종목: 보유 종목 + 지금 보고 있는 미보유 종목
+function liveList() {
+  const seen = {}, list = [];
+  Object.values(S.pos).forEach(p => { if (p.q > 0 && !seen[p.code]) { seen[p.code] = 1; list.push({ code: p.code, ccy: p.ccy }); } });
+  if (view.code && !seen[view.code] && !view.code.startsWith('_') && S.tick[view.code]) list.push({ code: view.code, ccy: S.tick[view.code].ccy || 'KRW' });
+  return list;
+}
+async function liveFetch(force, req) { // req: 이미 보내 둔 요청
   if (!PIN || liveBusy || (!force && Date.now() - liveAt < liveEvery() - 5000)) return;
   if (!force && LIVE && weekendPause()) return; // 주말엔 처음 한 번만 받고 자동 갱신 안 함
   liveBusy = true; renderTodayInfo('갱신 중…');
-  const seen = {}, list = [];
-  Object.values(S.pos).forEach(p => { if (p.q > 0 && !seen[p.code]) { seen[p.code] = 1; list.push({ code: p.code, ccy: p.ccy }); } });
-  if (view.code && !seen[view.code] && !view.code.startsWith('_') && S.tick[view.code]) list.push({ code: view.code, ccy: S.tick[view.code].ccy || 'KRW' }); // 보고 있는 미보유 종목도
-  const res = await post({ pin: PIN, action: 'live', list });
+  const res = await (req || post({ pin: PIN, action: 'live', list: liveList() }));
   liveBusy = false;
   if (!res.ok) { renderTodayInfo('시세 갱신 실패' + (res.error ? ` (${res.error})` : '')); return; }
   LIVE = res.quotes; liveAt = Date.now();
@@ -3538,7 +3563,7 @@ function todayStats() {
   return n ? { diff: now - base, pct: base ? (now - base) / base : 0 } : null;
 }
 function renderTodayInfo(status) {
-  liveStatus = status || ''; inkSoon();
+  liveStatus = status || ''; inkSoon(); if (!LIVE && S) renderMovers();
   const el = $('today'); if (!el) return;
   const t = LIVE && todayStats();
   const hm = liveAt ? new Date(liveAt).toTimeString().slice(0, 5) : '';
@@ -3711,9 +3736,11 @@ const booting = on => document.documentElement.classList.toggle('booting', on);
 
 async function load(pin, remember) {
   $('lock').hidden = true; $('msg').hidden = true; booting(true); // 실루엣 표시
+  // 지난번에 본 종목의 시세를 장부와 동시에 받음 (종목 코드만 기억하고 수량·금액은 저장하지 않음)
+  const known = remember ? codes.get() : null, early = known && post({ pin, action: 'live', list: known });
   const res = await post({ pin, action: 'get' });
   if (!res.ok) {
-    store.clear(); booting(false);
+    store.clear(); codes.clear(); booting(false);
     $('lock').hidden = false;
     $('err').textContent = res.error;
     $('pin').value = ''; $('pin').focus();
@@ -3724,15 +3751,23 @@ async function load(pin, remember) {
   try {
     await chartsLib();
     RAW = res.data; S = compute(withLive(RAW));
+    const list = liveList(), has = early && list.every(x => known.some(k => k.code === x.code));
+    if (remember) codes.set(list); else codes.clear();
+    // 시세까지 온 다음에 실루엣을 걷음. 너무 늦으면(5초) 장부부터 보여주고 시세 자리만 실루엣으로 둠
+    const req = has ? early : post({ pin, action: 'live', list });
+    liveBusy = true; // 기다리는 동안 자동 갱신이 끼어들지 않게
+    const got = await Promise.race([req, new Promise(r => setTimeout(r, PHONE.matches ? 5000 : 0))]);
+    liveBusy = false;
+    if (got && got.ok) { LIVE = got.quotes; liveAt = Date.now(); S = compute(withLive(RAW)); }
     booting(false); $('app').hidden = false; $('fab').hidden = false;
     $('app').classList.add('reveal'); setTimeout(() => $('app').classList.remove('reveal'), 1200); // 카드가 차례로 떠오름
     if (!chartsReady) createCharts();
     renderAll();
     window.scrollTo(0, 0);
     requestAnimationFrame(buildLens);
-    liveFetch();
+    if (!LIVE) liveFetch(true, req); else renderTodayInfo();
   } catch (e) {
-    booting(false);
+    liveBusy = false; booting(false);
     $('msg').hidden = false;
     $('msg').textContent = '계산 중 오류: ' + e.message + ' (거래 시트 형식을 확인하세요)';
     console.error(e);
@@ -3740,7 +3775,7 @@ async function load(pin, remember) {
 }
 
 $('lockBtn').onclick = () => {
-  store.clear(); PIN = null; LIVE = null; liveAt = 0;
+  store.clear(); codes.clear(); PIN = null; LIVE = null; liveAt = 0;
   $('app').hidden = true; $('fab').hidden = true; $('msg').hidden = true;
   $('lock').hidden = false; $('pin').value = ''; $('err').textContent = ''; $('pin').focus();
 };
