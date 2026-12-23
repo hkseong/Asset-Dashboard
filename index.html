@@ -1294,7 +1294,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.23 19:15'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.23 19:17'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -3753,10 +3753,10 @@ async function load(pin, remember) {
     RAW = res.data; S = compute(withLive(RAW));
     const list = liveList(), has = early && list.every(x => known.some(k => k.code === x.code));
     if (remember) codes.set(list); else codes.clear();
-    // 시세까지 온 다음에 실루엣을 걷음. 너무 늦으면(5초) 장부부터 보여주고 시세 자리만 실루엣으로 둠
+    // 시세까지 온 다음에 실루엣을 걷음. 늦으면(1.5초) 장부부터 보여주고 시세 자리만 실루엣으로 둠
     const req = has ? early : post({ pin, action: 'live', list });
     liveBusy = true; // 기다리는 동안 자동 갱신이 끼어들지 않게
-    const got = await Promise.race([req, new Promise(r => setTimeout(r, PHONE.matches ? 5000 : 0))]);
+    const got = await Promise.race([req, new Promise(r => setTimeout(r, PHONE.matches ? 1500 : 0))]);
     liveBusy = false;
     if (got && got.ok) { LIVE = got.quotes; liveAt = Date.now(); S = compute(withLive(RAW)); }
     booting(false); $('app').hidden = false; $('fab').hidden = false;
