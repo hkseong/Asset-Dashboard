@@ -1,0 +1,4 @@
+# 계좌 정보와 실제 거래 기록
+apps-script/Private.gs
+apps-script/Seed.gs
+.claude/
