@@ -202,6 +202,7 @@
   tr.grp td { background: var(--soft); font-weight: 650; font-size: 13px; }
   tr.grp td small { font-weight: 400; }
   .mgrp { display: flex; justify-content: space-between; gap: 8px; background: var(--soft); border-radius: 8px; padding: 7px 10px; margin-top: 10px; font-size: 13px; font-weight: 650; }
+  .mkt { padding: 20px 0 4px; font-size: 15px; font-weight: 650; } .mkt small { margin-left: 7px; font-size: 13px; font-weight: 500; color: var(--sub); }
   .mgrp small { font-weight: 400; color: var(--sub); margin-left: 4px; }
   .msort { display: none; }
   @media (max-width: 560px) {
@@ -1294,7 +1295,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.24 22:21'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.24 22:29'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -2705,10 +2706,15 @@ function renderDayList() {
     <td>${esc(label(h.code))}${acct(h) ? `<small>${acct(h)}</small>` : ''}</td><td class="big">${money(d ? d.price : h.price, h.ccy)}</td>
     <td class="${c}">${d ? signedMoney(d.ch, h.ccy) : '-'}</td><td class="big ${c}">${d ? pct(d.r) : '-'}</td><td>${spark(h, d)}</td>
     <td class="${d && d.m ? cls(d.m.d) : ''}">${d && d.m ? signed(d.m.d) : '-'}</td><td>${won(h.val)}</td></tr>`; }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--sub)">보유 종목이 없습니다</td></tr>';
-  $('dayM').innerHTML = rows.map(h => { const d = dayOf(h), c = d ? cls(d.ch) : ''; return `<div class="mrow" data-code="${esc(h.code)}">
+  const dayCard = h => { const d = dayOf(h), c = d ? cls(d.ch) : ''; return `<div class="mrow" data-code="${esc(h.code)}">
       <div class="l"><div class="nm">${esc(label(h.code))}</div><div class="sub">${d && d.m ? `내 손익 ${signed(d.m.d)}원` : `${qty(+h.q.toFixed(4))}주`}</div></div>${spark(h, d)}
       <div class="r"><div class="v">${money(d ? d.price : h.price, h.ccy)}</div><div class="sub ${c}">${d ? `${signedMoney(d.ch, h.ccy)} (${pct(d.r)})` : '시세 받는 중'}</div></div>
-    </div>`; }).join('') || '<div class="note">보유 종목이 없습니다</div>';
+    </div>`; };
+  // 폰: 장별로 묶고 열린 장(둘 다 닫혔으면 더 늦게 끝난 장)을 위로. 한쪽 종목만 있으면 제목 없이
+  const open = openMarkets(), mk = ['USD', 'KRW'].map(c => ({ c, on: open[c], last: lastTick(c), items: rows.filter(h => (h.ccy === 'USD') === (c === 'USD')) }))
+    .filter(m => m.items.length).sort((a, b) => b.on - a.on || b.last - a.last);
+  $('dayM').innerHTML = mk.map(m => (mk.length > 1 ? `<div class="mkt">${m.c === 'USD' ? '미국' : '국내'}<small>${m.on ? '장중' : '마감'}</small></div>` : '') + m.items.map(dayCard).join('')).join('')
+    || '<div class="note">보유 종목이 없습니다</div>';
   if (rows.some(h => h.ccy === 'USD')) $('dayM').insertAdjacentHTML('beforeend', '<div class="note">해외 종목의 내 손익에는 환율 변동이 들어 있어요.</div>');
   document.querySelectorAll('#dayM .mrow, #dayRows tr[data-code]').forEach(el => el.onclick = () => openTicker(el.dataset.code));
 }
@@ -3451,8 +3457,12 @@ function openMarkets() {
   const kr = zoned('Asia/Seoul'), us = zoned('America/New_York');
   const krOpen = weekday(kr) && kr.min >= 9 * 60 && kr.min <= 15 * 60 + 35;   // 마감 동시호가까지 여유 5분
   const usOpen = weekday(us) && us.min >= 9 * 60 + 30 && us.min <= 16 * 60 + 5;
-  return { KRW: krOpen, USD: usOpen };
+  // 휴장일·조기 마감: 열려 있을 시간인데 개장 45분이 지나도 새 가격이 없으면 닫힌 것으로 봄
+  const moving = (ccy, since) => { const t = lastTick(ccy); return !t || since < 45 || liveAt / 1000 - t < 45 * 60; };
+  return { KRW: krOpen && moving('KRW', kr.min - 9 * 60), USD: usOpen && moving('USD', us.min - (9 * 60 + 30)) };
 }
+// 그 나라 종목의 가장 최근 5분봉 시각(초)
+const lastTick = ccy => Math.max(0, ...(LIVE || []).filter(q => q.ok && q.code !== FX && q.pts.length && (S?.tick[q.code]?.ccy === 'USD') === (ccy === 'USD')).map(q => q.pts[q.pts.length - 1][0]));
 const marketOpen = () => { const o = openMarkets(); return o.KRW || o.USD; };
 // 주말: 미국 금요일 장 마감(뉴욕 금 16:05) ~ 환율시장 재개(뉴욕 일 17:00, 한국 월 새벽 6~7시)엔 자동 갱신 쉼
 function weekendPause() {
