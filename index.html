@@ -1295,7 +1295,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.24 22:29'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.24 22:34'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -2646,8 +2646,7 @@ function renderTable() {
       <div class="l"><div class="nm">${esc(label(h.code))}</div><div class="sub">${qty(+h.q.toFixed(4))}주 · 평단 ${money(h.avgN, h.ccy)}</div></div>
       <div class="r"><div class="v">${won(h.val)}원</div><div class="sub ${cls(h.pl)}">${signed(h.pl)} (${pct(h.r)})</div></div>
     </div>`;
-  $('rowsM').innerHTML = groups.map(g => (g.name ? `<div class="mgrp"><span>${esc(g.name)}<small>${g.items.length}종목</small></span><span>${won(g.val)}원 <span class="${cls(g.r)}">${pct(g.r)}</span></span></div>` : '')
-    + g.items.map(card).join('')).join('') || '<div class="note">보유 종목이 없습니다</div>';
+  $('rowsM').innerHTML = byMarket(groups.flatMap(g => g.items), card);
   // 증권사 앱은 달러 기준 수익률이라 숫자가 다름 → 목록 끝에 한 번만 안내
   if (v.holdings.some(h => h.ccy === 'USD')) $('rowsM').insertAdjacentHTML('beforeend', '<div class="note">해외 종목은 환율까지 반영해 원화로 환산한 수익이에요</div>');
 
@@ -2696,6 +2695,13 @@ function spark(h, d) { // 최근 장의 흐름. 점선이 전일 종가
   return `<svg class="spark ${cls(d.ch)}" viewBox="0 0 56 28" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="56" y1="${y(d.prev)}" y2="${y(d.prev)}"/><path d="M${p.map((v, i) => `${(i / (p.length - 1) * 56).toFixed(1)} ${y(v)}`).join('L')}"/></svg>`;
 }
 const DAY_KEY = { price: h => h.price * fxOf(h.ccy), ch: h => (dayOf(h)?.ch ?? 0) * fxOf(h.ccy), r: h => dayOf(h)?.r ?? -Infinity, d: h => dayMove(h)?.d ?? -Infinity, val: h => h.val };
+// 폰: 장별로 묶고 열린 장(둘 다 닫혔으면 더 늦게 끝난 장)을 위로. 한쪽 종목만 있으면 제목 없이. 오늘·전체가 같이 써서 탭을 바꿔도 종목이 제자리에 있음
+function byMarket(rows, card) {
+  const open = openMarkets(), mk = ['USD', 'KRW'].map(c => ({ c, on: open[c], last: lastTick(c), items: rows.filter(h => (h.ccy === 'USD') === (c === 'USD')) }))
+    .filter(m => m.items.length).sort((a, b) => b.on - a.on || b.last - a.last);
+  return mk.map(m => (mk.length > 1 ? `<div class="mkt">${m.c === 'USD' ? '미국' : '국내'}<small>${m.on ? '장중' : '마감'}</small></div>` : '') + m.items.map(card).join('')).join('')
+    || '<div class="note">보유 종목이 없습니다</div>';
+}
 function renderDayList() {
   renderMovers();
   const v = S.views[view.f], byVal = (a, b) => b.val - a.val;
@@ -2710,11 +2716,7 @@ function renderDayList() {
       <div class="l"><div class="nm">${esc(label(h.code))}</div><div class="sub">${d && d.m ? `내 손익 ${signed(d.m.d)}원` : `${qty(+h.q.toFixed(4))}주`}</div></div>${spark(h, d)}
       <div class="r"><div class="v">${money(d ? d.price : h.price, h.ccy)}</div><div class="sub ${c}">${d ? `${signedMoney(d.ch, h.ccy)} (${pct(d.r)})` : '시세 받는 중'}</div></div>
     </div>`; };
-  // 폰: 장별로 묶고 열린 장(둘 다 닫혔으면 더 늦게 끝난 장)을 위로. 한쪽 종목만 있으면 제목 없이
-  const open = openMarkets(), mk = ['USD', 'KRW'].map(c => ({ c, on: open[c], last: lastTick(c), items: rows.filter(h => (h.ccy === 'USD') === (c === 'USD')) }))
-    .filter(m => m.items.length).sort((a, b) => b.on - a.on || b.last - a.last);
-  $('dayM').innerHTML = mk.map(m => (mk.length > 1 ? `<div class="mkt">${m.c === 'USD' ? '미국' : '국내'}<small>${m.on ? '장중' : '마감'}</small></div>` : '') + m.items.map(dayCard).join('')).join('')
-    || '<div class="note">보유 종목이 없습니다</div>';
+  $('dayM').innerHTML = byMarket(rows, dayCard);
   if (rows.some(h => h.ccy === 'USD')) $('dayM').insertAdjacentHTML('beforeend', '<div class="note">해외 종목의 내 손익에는 환율 변동이 들어 있어요.</div>');
   document.querySelectorAll('#dayM .mrow, #dayRows tr[data-code]').forEach(el => el.onclick = () => openTicker(el.dataset.code));
 }
