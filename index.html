@@ -1294,7 +1294,7 @@
 <script>
 // 앱을 열면 항상 맨 위부터 (이전 스크롤 위치 복원 끔)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const BUILD = '2026.12.24 00:58'; // 화면 하단 버전 표시 + 새 버전 감지용
+const BUILD = '2026.12.24 22:21'; // 화면 하단 버전 표시 + 새 버전 감지용
 const APP_NAME = 'Portfolio'; // 사이트 이름 (여기만 바꾸면 됨, <title>도 같이)
 document.querySelectorAll('.appname').forEach(e => e.textContent = APP_NAME);
 
@@ -2794,7 +2794,7 @@ function renderInk() {
   }
   document.documentElement.style.setProperty('--mood', mood ? `var(--${mood > 0 ? 'tu' : 'td'})` : 'transparent');
   $('inkLbl').innerHTML = `<span>${esc(lbl)}</span>${tab === 'stock' && view.code ? `<button type="button" id="inkPen" aria-label="짧은 이름 바꾸기">${INK_IC.pen}</button>` : ''}`;
-  $('inkBig').className = 'bign ' + color + (big.replace(/<[^>]+>/g, '').length > 11 ? ' long' : ''); $('inkBig').innerHTML = big; $('inkSay').innerHTML = say; $('inkSt').innerHTML = st; $('inkSt').classList.toggle('wait', liveBusy);
+  $('inkBig').className = 'bign ' + color + (big.replace(/<[^>]+>/g, '').length > 11 ? ' long' : ''); $('inkBig').innerHTML = big; $('inkSay').innerHTML = say; $('inkSt').innerHTML = st; $('inkSt').classList.toggle('wait', liveStatus.startsWith('갱신 중'));
   $('peek').textContent = big.replace(/<[^>]+>/g, '');
   if (draw) draw(); else { strip.innerHTML = ''; strip._id = null; }
   const pen = $('inkPen'); if (pen) pen.onclick = () => $('aliasBtn')?.click();
@@ -3437,27 +3437,34 @@ const codes = {
 };
 
 // ───────── 실시간(5분) 시세 ─────────
-let RAW = null, LIVE = null, liveAt = 0, liveBusy = false, todayChart = null, todaySeries = null;
-// 갱신 간격: 국내장·미국장 중 하나라도 열려 있으면 1분, 둘 다 닫혀 있으면 10분 (화면 안 볼 땐 요청 안 함)
+let RAW = null, LIVE = null, liveAt = 0, liveBusy = false, liveJob = null, liveSent = 0, liveFull = 0, liveFails = 0, todayChart = null, todaySeries = null;
+// 갱신 간격: 열린 장의 종목만 10초마다, 전체는 10분마다 (화면 안 볼 땐 요청 안 함)
+// 구글 서버의 외부 요청이 하루 2만 번까지라, 5분 동안 손대지 않았거나 받기에 실패하면 1분으로 늦춤
 // 미국장은 뉴욕 현지 시각으로 판단해서 서머타임(22:30~05:00 ↔ 23:30~06:00)이 자동 반영됨. 공휴일은 구분 안 함
 function zoned(tz) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
     .formatToParts(new Date()).map(x => [x.type, x.value]));
   return { wd: p.weekday, min: +p.hour * 60 + +p.minute };
 }
-function marketOpen() {
+function openMarkets() {
   const weekday = d => !['Sat', 'Sun'].includes(d.wd);
   const kr = zoned('Asia/Seoul'), us = zoned('America/New_York');
   const krOpen = weekday(kr) && kr.min >= 9 * 60 && kr.min <= 15 * 60 + 35;   // 마감 동시호가까지 여유 5분
   const usOpen = weekday(us) && us.min >= 9 * 60 + 30 && us.min <= 16 * 60 + 5;
-  return krOpen || usOpen;
+  return { KRW: krOpen, USD: usOpen };
 }
+const marketOpen = () => { const o = openMarkets(); return o.KRW || o.USD; };
 // 주말: 미국 금요일 장 마감(뉴욕 금 16:05) ~ 환율시장 재개(뉴욕 일 17:00, 한국 월 새벽 6~7시)엔 자동 갱신 쉼
 function weekendPause() {
   const us = zoned('America/New_York');
   return (us.wd === 'Fri' && us.min >= 16 * 60 + 5) || us.wd === 'Sat' || (us.wd === 'Sun' && us.min < 17 * 60);
 }
-const liveEvery = () => (marketOpen() ? 60 : 10 * 60) * 1000;
+let lastTouch = Date.now(), fingerDown = false;
+['pointerdown', 'pointermove', 'keydown', 'scroll'].forEach(t => addEventListener(t, () => { lastTouch = Date.now(); }, { passive: true, capture: true }));
+addEventListener('pointerdown', () => { fingerDown = true; }, { passive: true, capture: true });
+['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => { fingerDown = false; }, { passive: true, capture: true }));
+const FULL_EVERY = 10 * 60 * 1000;
+const liveEvery = () => !marketOpen() ? FULL_EVERY : liveFails || Date.now() - lastTouch > 5 * 60 * 1000 ? 60 * 1000 : 10 * 1000;
 
 // 저장된 일봉에 오늘 장중 시세(시가·고가·저가·현재가)를 오늘 봉으로 덮어써서 계산에 반영
 function withLive(raw) {
@@ -3486,14 +3493,32 @@ function liveList() {
   if (view.code && !seen[view.code] && !view.code.startsWith('_') && S.tick[view.code]) list.push({ code: view.code, ccy: S.tick[view.code].ccy || 'KRW' });
   return list;
 }
+// force: 직접 누른 갱신 (전체 종목, '갱신 중' 표시). 자동 갱신은 조용히 열린 장의 종목만
 async function liveFetch(force, req) { // req: 이미 보내 둔 요청
-  if (!PIN || liveBusy || (!force && Date.now() - liveAt < liveEvery() - 5000)) return;
+  if (!PIN || (!force && (liveBusy || Date.now() - liveSent < liveEvery()))) return;
   if (!force && LIVE && weekendPause()) return; // 주말엔 처음 한 번만 받고 자동 갱신 안 함
-  liveBusy = true; renderTodayInfo('갱신 중…');
-  const res = await (req || post({ pin: PIN, action: 'live', list: liveList() }));
-  liveBusy = false;
-  if (!res.ok) { renderTodayInfo('시세 갱신 실패' + (res.error ? ` (${res.error})` : '')); return; }
-  LIVE = res.quotes; liveAt = Date.now();
+  if (liveBusy) { renderTodayInfo('갱신 중…'); await liveJob?.catch(() => {}); if (liveBusy || !PIN) return; } // 자동 갱신이 끝나길 기다렸다가 이어서
+  liveBusy = true; liveJob = liveRun(force, req);
+  try { await liveJob; } finally { liveBusy = false; }
+}
+async function liveRun(force, req) {
+  const quiet = !force && !!LIVE; if (!quiet) renderTodayInfo('갱신 중…');
+  const open = openMarkets(), all = liveList(), part = all.filter(x => open[x.ccy === 'USD' ? 'USD' : 'KRW']);
+  const full = !quiet || !part.length || Date.now() - liveFull >= FULL_EVERY;
+  liveSent = Date.now();
+  const res = await (req || post({ pin: PIN, action: 'live', list: full ? all : part }));
+  if (!PIN) return; // 기다리는 사이 잠금
+  if (!res.ok || !res.quotes.some(q => q.ok && q.code !== FX)) {
+    liveFails++; // 자동 갱신은 세 번 연속 실패했을 때만 알림 (화면의 '몇 시 확인'은 마지막 성공 시각 그대로)
+    if (!quiet || liveFails >= 3) renderTodayInfo('시세 갱신 실패' + (res.error ? ` (${res.error})` : ''));
+    return;
+  }
+  for (let i = 0; fingerDown && i < 30; i++) await new Promise(r => setTimeout(r, 100)); // 누르는 중에 목록을 갈아 끼우면 탭이 씹힘
+  if (!PIN) return;
+  // 이번에 안 받았거나 실패한 종목은 이전 시세를 그대로 둠
+  const got = new Set(res.quotes.filter(q => q.ok).map(q => q.code));
+  LIVE = [...(LIVE || []).filter(q => !got.has(q.code)), ...res.quotes.filter(q => q.ok || !LIVE?.some(o => o.code === q.code))];
+  liveFails = 0; liveAt = Date.now(); if (full) liveFull = liveAt;
   // 사용자가 보고 있던 차트 위치는 유지
   const keepT = totalChart.timeScale().getVisibleLogicalRange(), keepK = tickerChart.timeScale().getVisibleLogicalRange();
   S = compute(withLive(RAW)); renderAll();
@@ -3548,7 +3573,7 @@ async function syncAll() {
   });
   addEventListener('touchcancel', reset);
 }
-setInterval(() => { if (!document.hidden) liveFetch(); }, 15 * 1000); // 15초마다 '갱신할 때 됐나'만 확인 (요청은 간격 지났을 때만)
+setInterval(() => { if (!document.hidden) liveFetch(); }, 1000); // 1초마다 '갱신할 때 됐나'만 확인 (요청은 간격 지났을 때만)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) liveFetch(); });
 
 // 오늘 변동: 보유 종목 × (현재가×현재 환율 − 전일 종가×전일 환율)
@@ -3760,7 +3785,8 @@ async function load(pin, remember) {
     liveBusy = true; // 기다리는 동안 자동 갱신이 끼어들지 않게
     const got = await Promise.race([req, new Promise(r => setTimeout(r, PHONE.matches ? 1500 : 0))]);
     liveBusy = false;
-    if (got && got.ok) { LIVE = got.quotes; liveAt = Date.now(); S = compute(withLive(RAW)); }
+    liveSent = Date.now();
+    if (got && got.ok) { LIVE = got.quotes; liveAt = liveFull = liveSent; S = compute(withLive(RAW)); }
     booting(false); $('app').hidden = false; $('fab').hidden = false;
     $('app').classList.add('reveal'); setTimeout(() => $('app').classList.remove('reveal'), 1200); // 카드가 차례로 떠오름
     if (!chartsReady) createCharts();
@@ -3777,7 +3803,7 @@ async function load(pin, remember) {
 }
 
 $('lockBtn').onclick = () => {
-  store.clear(); codes.clear(); PIN = null; LIVE = null; liveAt = 0;
+  store.clear(); codes.clear(); PIN = null; LIVE = null; liveAt = liveSent = liveFull = liveFails = 0;
   $('app').hidden = true; $('fab').hidden = true; $('msg').hidden = true;
   $('lock').hidden = false; $('pin').value = ''; $('err').textContent = ''; $('pin').focus();
 };
